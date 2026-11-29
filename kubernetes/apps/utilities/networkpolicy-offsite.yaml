@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/cilium/cilium/main/pkg/k8s/apis/cilium.io/client/crds/v2/CiliumNetworkPolicy.json
-# HTTPS to Backblaze B2's S3 API for the offsite copies: volsync's offsite
+# HTTPS to Backblaze B2's S3 API (the bucket's region endpoint) for the offsite copies: volsync's offsite
 # movers (templates/volsync/offsite.yaml) and the offsite-backup CronJob.
 #
 # Namespace-wide for the same reason as the NAS MinIO rule in
@@ -34,8 +34,11 @@ spec:
           rules:
             dns:
               - matchPattern: "*"
+    # matchName, not matchPattern "*.backblazeb2.com": Cilium's * covers one
+    # DNS label, so that pattern never matched s3.us-west-000.backblazeb2.com
+    # and every connection was dropped as world (2026-11-30).
     - toFQDNs:
-        - matchPattern: "*.backblazeb2.com"
+        - matchName: s3.us-west-000.backblazeb2.com
       toPorts:
         - ports:
             - port: "443"
