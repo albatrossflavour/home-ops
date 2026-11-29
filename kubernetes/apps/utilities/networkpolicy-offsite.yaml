@@ -1,0 +1,42 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/cilium/cilium/main/pkg/k8s/apis/cilium.io/client/crds/v2/CiliumNetworkPolicy.json
+# HTTPS to Backblaze B2's S3 API for the offsite copies: volsync's offsite
+# movers (templates/volsync/offsite.yaml) and the offsite-backup CronJob.
+#
+# Namespace-wide for the same reason as the NAS MinIO rule in
+# networkpolicy-default.yaml: mover Job pods carry only job-controller labels,
+# so there's nothing app-specific to select on. Scoped by name instead of
+# toEntities: world, because B2's addresses aren't fixed but its hostnames are.
+#
+# toFQDNs only works when DNS goes through Cilium's DNS proxy, hence the dns
+# rule on the kube-dns egress. matchPattern "*" doesn't restrict lookups, it
+# only puts them through the proxy so the FQDN rule can learn B2's addresses.
+#
+# Rollback: `kubectl delete ciliumnetworkpolicy utilities-offsite -n utilities`.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: utilities-offsite
+  namespace: utilities
+spec:
+  endpointSelector: {}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toFQDNs:
+        - matchPattern: "*.backblazeb2.com"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

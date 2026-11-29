@@ -1,0 +1,23 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./externalsecret.yaml
+  - ./cronjob.yaml
+  - ./prometheusrule.yaml
+configMapGenerator:
+  - name: offsite-backup-script
+    files:
+      - sync.sh
+  # Grafana's sidecar watches every namespace for this label, so the board can
+  # live with the app it describes.
+  - name: offsite-backup-dashboard
+    files:
+      - offsite-backup.json=./dashboards/offsite-backup.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: Infrastructure

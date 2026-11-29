@@ -1,0 +1,47 @@
+#!/bin/sh
+# Copy the cluster MinIO's buckets to Backblaze B2, object for object, through
+# MinIO's S3 API. MinIO's on-disk format (a directory per object with xl.meta)
+# is useless without a MinIO to read it, so copying /volume2/k3sminio at the
+# file level would not give a usable offsite copy. This copies the objects
+# themselves, so the copy in B2 is a normal bucket again.
+#
+# volsync isn't copied here: its offsite ReplicationSources write straight to
+# B2 (templates/volsync/offsite.yaml). This covers what volsync can't:
+# CloudNativePG's barman backups, the terraform and resume buckets, and hex's
+# restic repo on the NAS MinIO.
+#
+# `rclone sync` mirrors deletions, so barman's retention cleanup is mirrored too
+# and B2 doesn't grow without bound. The undo
+# for anything going wrong at the source is the B2 bucket's lifecycle rule
+# keeping prior versions for 30 days. That rule is not optional.
+#
+# Remotes come from RCLONE_CONFIG_* environment variables (see the
+# ExternalSecret): minio (cluster MinIO), nasminio (Luggage's own MinIO),
+# b2, offsite (alias for the bucket), and offsitecrypt (rclone crypt over
+# offsite:crypt).
+set -u
+
+flags="--fast-list --transfers 8 --checkers 16 --stats-one-line --stats 5m --log-level INFO"
+failed=0
+
+copy_bucket() {
+  echo "== $(date -u +%FT%TZ) $1 -> $2"
+  # shellcheck disable=SC2086
+  rclone sync "$1" "$2" $flags || { echo "!! $1 failed"; failed=1; }
+}
+
+# hex's restic repo is already encrypted, so it goes as-is and stays directly
+# restorable: restic -r s3:https://<b2 s3 endpoint>/<bucket>/nasminio/hex
+copy_bucket nasminio:hex offsite:nasminio/hex
+copy_bucket minio:resume offsite:k3sminio/resume
+
+# Not encrypted at rest. Terraform state carries secrets, CNPG backups carry
+# whole databases.
+copy_bucket minio:cloudnative-pg offsitecrypt:k3sminio/cloudnative-pg
+copy_bucket minio:terraform offsitecrypt:k3sminio/terraform
+
+# Deliberately not copied: thanos (about 196 GB of metrics that can be
+# regrown), and both MinIOs' volsync buckets (volsync goes to B2 itself).
+
+echo "== $(date -u +%FT%TZ) done, failed=$failed"
+exit "$failed"

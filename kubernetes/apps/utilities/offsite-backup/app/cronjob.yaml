@@ -1,0 +1,73 @@
+---
+# Nightly copy of the cluster MinIO's buckets, and hex's bucket on the NAS
+# MinIO, to Backblaze B2. See sync.sh for
+# what is copied and why it goes through the S3 API, not the NAS disk.
+#
+# A failed run surfaces through KubeJobFailed. A run that stops happening at
+# all surfaces through OffsiteBackupStale in prometheusrule.yaml.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: offsite-backup
+spec:
+  # After Luggage's Cloud Sync window (00:00 to 05:00) so the two don't share
+  # the uplink.
+  schedule: "30 5 * * *"
+  timeZone: Australia/Sydney
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      # The first run uploads about 40 GB. Later runs move a day's changes.
+      activeDeadlineSeconds: 64800
+      template:
+        metadata:
+          labels:
+            # Matched by networkpolicy.yaml. commonMetadata in ks.yaml does not
+            # reach pod templates.
+            app.kubernetes.io/name: offsite-backup
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: rclone
+              image: rclone/rclone:1.76.0@sha256:7cbeec24a44f206067597c0368be4de90ae19a64d5113c7d1938bd737a81e466
+              command: ["/bin/sh", "/app/sync.sh"]
+              envFrom:
+                - secretRef:
+                    name: offsite-backup
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: RCLONE_CACHE_DIR
+                  value: /tmp/rclone
+              volumeMounts:
+                - name: script
+                  mountPath: /app
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 128Mi
+                limits:
+                  memory: 1Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+          volumes:
+            - name: script
+              configMap:
+                name: offsite-backup-script
+            - name: tmp
+              emptyDir: {}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
