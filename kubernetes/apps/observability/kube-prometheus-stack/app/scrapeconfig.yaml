@@ -116,6 +116,8 @@ spec:
         - ankh.lab.albatrossflavour.com:9100
         - morpork.lab.albatrossflavour.com:9100
         - stolat.lab.albatrossflavour.com:9100
+        # Ponder is 192.168.9.170 on the VM network; ponder.lab doesn't resolve.
+        - ponder.albatrossflavour.com:9100
   metricsPath: /metrics
   relabelings:
     - action: replace
