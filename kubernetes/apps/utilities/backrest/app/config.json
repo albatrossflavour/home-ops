@@ -68,6 +68,7 @@
         "/mnt/apps/immich/thumbs",
         "/mnt/apps/immich/encoded-video",
         "/mnt/apps/syslog",
+        "/mnt/apps/syncthing",
         "node_modules"
       ],
       "schedule": {
