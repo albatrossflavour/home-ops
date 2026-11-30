@@ -1,0 +1,55 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
+# The volume is NFS, so kubelet reports no volume stats for it; the size alert
+# uses VictoriaLogs' own data size against its 45GiB retention cap.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: victoria-logs
+  annotations:
+    # {{ $labels.* }} and {{ $value }} would otherwise be eaten by envsubst.
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+  labels:
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+    - name: victoria-logs
+      rules:
+        - alert: VictoriaLogsDown
+          expr: |
+            absent(up{namespace="observability", job="victoria-logs"} == 1)
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: VictoriaLogs is down
+            description: Central logging isn't taking logs. Senders using TCP queue and retry; UDP syslog (UniFi) is lost while it's down.
+        - alert: VictoriaLogsNoIngest
+          expr: |
+            sum(increase(vl_rows_ingested_total{namespace="observability"}[30m])) == 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: VictoriaLogs has stored nothing for 30 minutes
+            description: Nothing has arrived from Vector, syslog, or journald for 30 minutes, so the senders or the store are stuck.
+        - alert: VictoriaLogsNearRetentionCap
+          expr: |
+            sum by (namespace) (vl_data_size_bytes{namespace="observability"})
+              / max by (namespace) (vl_max_disk_space_usage_bytes{namespace="observability"}) > 0.85
+          for: 15m
+          labels:
+            severity: info
+          annotations:
+            summary: VictoriaLogs is at {{ $value | humanizePercentage }} of its 45GiB cap
+            description: Past the cap it drops the oldest logs, so 90 days won't be kept. Trim a noisy source or raise retentionDiskSpaceUsage and the PV.
+        - alert: VictoriaLogsReadOnly
+          expr: |
+            max(vl_storage_is_read_only{namespace="observability"}) == 1
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: VictoriaLogs storage has gone read-only
+            description: It has stopped writing, usually because the NFS share on Luggage is full or unreachable.
