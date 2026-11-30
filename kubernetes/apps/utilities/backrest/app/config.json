@@ -1,0 +1,97 @@
+{
+  "modno": 1,
+  "version": 6,
+  "instance": "witches",
+  "repos": [
+    {
+      "id": "luggage",
+      "uri": "s3:https://${B2_S3_ENDPOINT}/${B2_BUCKET}/backrest/luggage",
+      "env": [
+        "AWS_ACCESS_KEY_ID=${B2_KEY_ID}",
+        "AWS_SECRET_ACCESS_KEY=${B2_APP_KEY}",
+        "RESTIC_PASSWORD=${RESTIC_PASSWORD_LUGGAGE}"
+      ],
+      "autoInitialize": true,
+      "autoUnlock": true,
+      "prunePolicy": {
+        "schedule": {
+          "cron": "0 4 * * 0",
+          "clock": "CLOCK_LOCAL"
+        },
+        "maxUnusedPercent": 10
+      },
+      "checkPolicy": {
+        "schedule": {
+          "cron": "0 6 * * 0",
+          "clock": "CLOCK_LOCAL"
+        },
+        "readDataSubsetPercent": 5
+      }
+    }
+  ],
+  "plans": [
+    {
+      "id": "backups",
+      "repo": "luggage",
+      "paths": [
+        "/mnt/Backups"
+      ],
+      "excludes": [
+        "@eaDir",
+        "#recycle",
+        ".DS_Store",
+        "Thumbs.db"
+      ],
+      "schedule": {
+        "cron": "0 1 * * *",
+        "clock": "CLOCK_LOCAL"
+      },
+      "retention": {
+        "policyTimeBucketed": {
+          "daily": 14,
+          "weekly": 8,
+          "monthly": 12
+        }
+      }
+    },
+    {
+      "id": "apps",
+      "repo": "luggage",
+      "paths": [
+        "/mnt/apps"
+      ],
+      "excludes": [
+        "@eaDir",
+        "#recycle",
+        ".DS_Store",
+        "Thumbs.db",
+        "/mnt/apps/immich/thumbs",
+        "/mnt/apps/immich/encoded-video",
+        "node_modules"
+      ],
+      "schedule": {
+        "cron": "30 1 * * *",
+        "clock": "CLOCK_LOCAL"
+      },
+      "retention": {
+        "policyTimeBucketed": {
+          "daily": 14,
+          "weekly": 8,
+          "monthly": 12
+        }
+      }
+    }
+  ],
+  "auth": {
+    "users": [
+      {
+        "name": "tony",
+        "passwordBcrypt": "__ADMIN_BCRYPT__"
+      },
+      {
+        "name": "metrics",
+        "passwordBcrypt": "__METRICS_BCRYPT__"
+      }
+    ]
+  }
+}

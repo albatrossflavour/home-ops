@@ -1,0 +1,39 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app backrest
+  namespace: flux-system
+spec:
+  targetNamespace: utilities
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  path: ./kubernetes/apps/utilities/backrest/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: home-kubernetes
+  dependsOn:
+    - name: external-secrets-stores
+  healthChecks:
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      name: backrest
+      namespace: utilities
+  wait: true
+  interval: 30m
+  retryInterval: 1m
+  timeout: 5m
+  # postBuild runs envsubst over app/. config.json and the PrometheusRule opt
+  # out with kustomize.toolkit.fluxcd.io/substitute: disabled. The init
+  # container's shell variables in helmrelease.yaml are written $$ instead.
+  postBuild:
+    substitute:
+      APP: *app
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-settings
+      - kind: Secret
+        name: cluster-secrets

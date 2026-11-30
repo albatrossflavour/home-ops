@@ -1,0 +1,24 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/monitoring.coreos.com/servicemonitor_v1.json
+# /metrics sits behind Backrest's own login. The metrics user exists only for
+# this; its hash is in config.json, its password in backrest-secret.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: backrest
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: backrest
+      app.kubernetes.io/service: backrest
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 1m
+      basicAuth:
+        username:
+          name: backrest-secret
+          key: METRICS_USER
+        password:
+          name: backrest-secret
+          key: METRICS_PASSWORD

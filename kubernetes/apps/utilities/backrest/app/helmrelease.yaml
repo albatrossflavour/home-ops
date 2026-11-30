@@ -1,0 +1,195 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+# Backrest (restic with a web UI) backing Luggage's file shares up to B2. Plans
+# and the repo are defined in config.json, in git. Backrest rewrites its config
+# at startup, so it can't run from a read-only mount: the init container copies
+# the template into an emptyDir on every start, filling in the two login
+# hashes. Plan edits made in the UI therefore last only until the next restart.
+# Change config.json instead.
+#
+# Restores go to /restore (an emptyDir) or download through the browser. The
+# shares are mounted read-only, so a restore can never land on live data.
+#
+# The same repo opens without Backrest from anywhere:
+#   restic -r s3:https://<B2_S3_ENDPOINT>/<B2_BUCKET>/backrest/luggage snapshots
+# with the B2 key from offsite-backup and RESTIC_PASSWORD_LUGGAGE from backrest.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: backrest
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 3.7.3
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+  maxHistory: 2
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    controllers:
+      backrest:
+        # One writer for the oplog and the repo locks.
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        initContainers:
+          config:
+            image:
+              repository: ghcr.io/garethgeorge/backrest
+              tag: v1.14.1@sha256:b852979754281026230cc69fb11428e6d57c9a97784ab4a444ffc7934c53a215
+            command: ["/bin/sh", "-c"]
+            args:
+              - >-
+                sed -e "s|__ADMIN_BCRYPT__|$${ADMIN_BCRYPT}|"
+                -e "s|__METRICS_BCRYPT__|$${METRICS_BCRYPT}|"
+                /config-template/config.json > /config/config.json
+            envFrom:
+              - secretRef:
+                  name: backrest-secret
+            resources:
+              requests:
+                cpu: 5m
+                memory: 16Mi
+              limits:
+                memory: 64Mi
+        containers:
+          app:
+            image:
+              repository: ghcr.io/garethgeorge/backrest
+              tag: v1.14.1@sha256:b852979754281026230cc69fb11428e6d57c9a97784ab4a444ffc7934c53a215
+            env:
+              TZ: "${TZ}"
+              BACKREST_PORT: "0.0.0.0:9898"
+              BACKREST_CONFIG: /config/config.json
+              BACKREST_DATA: /data
+              XDG_CACHE_HOME: /cache
+              TMPDIR: /tmp
+            envFrom:
+              - secretRef:
+                  name: backrest-secret
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 9898
+                  periodSeconds: 30
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 9898
+                  periodSeconds: 10
+            resources:
+              requests:
+                cpu: 50m
+                memory: 256Mi
+              limits:
+                # restic holds the repo index in memory; apps is ~300 GB.
+                memory: 3Gi
+    # Root, so restic can read every file on the NFS shares. Both are exported
+    # all_squash to UID 1024 (admin), so on Luggage this is admin either way.
+    defaultPodOptions:
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+    service:
+      app:
+        controller: backrest
+        ports:
+          http:
+            port: 9898
+    ingress:
+      app:
+        className: internal
+        annotations:
+          external-dns.alpha.kubernetes.io/target: "internal.${SECRET_DOMAIN}"
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/group: Utilities
+          gethomepage.dev/name: Backrest
+          gethomepage.dev/icon: backrest.png
+          gethomepage.dev/description: "Offsite backups of Luggage's shares"
+        hosts:
+          - host: &host "backrest.${SECRET_DOMAIN}"
+            paths:
+              - path: /
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          - hosts:
+              - *host
+    persistence:
+      config-template:
+        type: configMap
+        name: backrest-config-template
+        advancedMounts:
+          backrest:
+            config:
+              - path: /config-template
+                readOnly: true
+      config:
+        type: emptyDir
+        globalMounts:
+          - path: /config
+      data:
+        type: persistentVolumeClaim
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
+        size: 2Gi
+        advancedMounts:
+          backrest:
+            app:
+              - path: /data
+      cache:
+        type: persistentVolumeClaim
+        storageClass: ceph-block
+        accessMode: ReadWriteOnce
+        size: 20Gi
+        advancedMounts:
+          backrest:
+            app:
+              - path: /cache
+      tmp:
+        type: emptyDir
+        advancedMounts:
+          backrest:
+            app:
+              - path: /tmp
+      restore:
+        type: emptyDir
+        sizeLimit: 20Gi
+        advancedMounts:
+          backrest:
+            app:
+              - path: /restore
+      backups:
+        type: nfs
+        server: 192.168.1.22
+        path: /volume2/Backups
+        advancedMounts:
+          backrest:
+            app:
+              - path: /mnt/Backups
+                readOnly: true
+      apps:
+        type: nfs
+        server: 192.168.1.22
+        path: /volume2/apps
+        advancedMounts:
+          backrest:
+            app:
+              - path: /mnt/apps
+                readOnly: true

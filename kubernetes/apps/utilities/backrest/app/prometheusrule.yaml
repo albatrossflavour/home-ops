@@ -1,0 +1,51 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
+# Backrest's metrics are in memory and reset when the pod restarts, so "no
+# successful backup" is guarded by pod age: a fresh pod hasn't had a night yet.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: backrest
+  annotations:
+    # {{ $labels.* }} and {{ $value }} would otherwise be eaten by envsubst.
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+  labels:
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+    - name: backrest
+      rules:
+        - alert: BackrestDown
+          expr: |
+            absent(up{namespace="utilities", service="backrest"} == 1)
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: Backrest is not being scraped
+            description: "Prometheus has no healthy scrape of Backrest in utilities. Either the pod is down, or /metrics is refusing the metrics user. Luggage's Backups and apps shares are not being backed up to B2 while this fires."
+        - alert: BackrestTaskFailed
+          expr: |
+            backrest_last_task_status{namespace="utilities", task_type=~"backup|forget|prune|check"} == 1
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Backrest {{ $labels.task_type }} failed for plan {{ $labels.plan_id }}
+            description: "The last {{ $labels.task_type }} for plan {{ $labels.plan_id }} on repo {{ $labels.repo_id }} failed. The operation log in the Backrest UI has the restic output."
+        - alert: BackrestBackupStale
+          expr: |
+            (
+              count by (plan_id) (backrest_last_task_status{namespace="utilities", task_type="backup"})
+              unless
+              count by (plan_id) (increase(backrest_tasks_run_total{namespace="utilities", task_type="backup", status="success"}[30h]) > 0)
+            )
+            and on ()
+            (time() - max(kube_pod_start_time{namespace="utilities", pod=~"backrest-.*"}) > 30 * 3600)
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: No successful Backrest backup of {{ $labels.plan_id }} in 30 hours
+            description: "Plan {{ $labels.plan_id }} runs nightly but has had no successful backup in the last 30 hours."

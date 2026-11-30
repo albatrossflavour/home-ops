@@ -1,0 +1,23 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/cilium/cilium/main/pkg/k8s/apis/cilium.io/client/crds/v2/CiliumNetworkPolicy.json
+# utilities-default lets ingress-nginx in (network namespace) but has no
+# observability rule, because nothing in utilities had a ServiceMonitor before
+# this. Prometheus scrapes /metrics on 9898. B2 egress comes from the
+# namespace-wide utilities-offsite policy.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: backrest
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: backrest
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: observability
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "9898"
+              protocol: TCP

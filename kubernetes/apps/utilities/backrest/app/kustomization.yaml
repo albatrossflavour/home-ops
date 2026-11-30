@@ -1,0 +1,21 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./externalsecret.yaml
+  - ./helmrelease.yaml
+  - ./networkpolicy.yaml
+  - ./servicemonitor.yaml
+  - ./prometheusrule.yaml
+configMapGenerator:
+  - name: backrest-config-template
+    files:
+      - config.json
+    options:
+      # Backrest expands ${VAR} itself from the pod's environment. Keep Flux's
+      # envsubst off this file so those survive as written.
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+generatorOptions:
+  disableNameSuffixHash: true
