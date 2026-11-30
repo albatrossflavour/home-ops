@@ -176,8 +176,12 @@ spec:
       # Raw was 2y from 2026-11-03 to 2026-11-09 while the compactor caught up
       # nine months of downsampling. If raw ever needs raising again, check
       # 5m coverage in bucketweb before lowering it back.
+      # 2026-11-30: 5m cut from 180d to 60d to shrink the bucket, which was
+      # 196G of the cluster MinIO on Luggage's slowest volume. Thanos has no
+      # resolution coarser than 1h, so 1h stays at 5y; it's about a twelfth
+      # the size of 5m for the same period.
       retentionResolutionRaw: 14d
-      retentionResolution5m: 180d
+      retentionResolution5m: 60d
       retentionResolution1h: 5y
       persistence:
         enabled: true
