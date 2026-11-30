@@ -38,16 +38,16 @@ spec:
         containerPort: 6051
         hostPort: 6051
         protocol: TCP
-    # Steady state is about 50-70MiB on every node. The OOMKills on ogg and
-    # weatherwax (2026-11-30) were a pod with no saved read positions reading
-    # every active log from the start, dying before it saved them, and the
-    # next pod doing the same. read_from: end below stops that.
+    # Steady state is about 50-70MiB on every node, but a burst of lines in
+    # one file needs far more: a Ceph mon wrote 155k lines in four seconds on
+    # 2026-12-01 and Vector on ogg and weatherwax OOMed at 512MiB on every
+    # restart until the limit went back up.
     resources:
       requests:
         cpu: 20m
         memory: 128Mi
       limits:
-        memory: 512Mi
+        memory: 2Gi
     customConfig:
       data_dir: /vector-data-dir
       sources:
