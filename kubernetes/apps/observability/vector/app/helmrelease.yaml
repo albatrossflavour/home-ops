@@ -87,6 +87,11 @@ spec:
           # those and drop these.
           source: |
             if !exists(.facility) && !exists(."talos-service") { abort }
+            # Talos runs SELinux permissive, so auditd only records denials of
+            # rules that aren't enforced, and VictoriaLogs' own writes to NFS
+            # are one of them: shipping them here fed back on itself. Take
+            # this out if SELinux is ever set to enforcing.
+            if ."talos-service" == "auditd" { abort }
             .message = del(.msg)
             .node = get_env_var("VECTOR_SELF_NODE_NAME") ?? "unknown"
             .source = if exists(.facility) { "talos-kernel" } else { "talos-service" }
