@@ -38,14 +38,15 @@ spec:
         containerPort: 6051
         hostPort: 6051
         protocol: TCP
-    # 256Mi was OOMKilled on the control-plane nodes, which carry the biggest
-    # pod logs (apiserver, etcd), while reading them for the first time.
+    # On ogg and weatherwax Vector settles at about 1GiB (measured
+    # 2026-11-30, other nodes about 50MiB) and was OOMKilled at 256Mi and
+    # 1Gi. Why those two need so much is not yet known.
     resources:
       requests:
         cpu: 20m
         memory: 128Mi
       limits:
-        memory: 1Gi
+        memory: 2Gi
     customConfig:
       data_dir: /vector-data-dir
       sources:
