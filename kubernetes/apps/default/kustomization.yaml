@@ -5,7 +5,6 @@ kind: Kustomization
 resources:
   - ./namespace.yaml
   - ./serviceaccount-default.yaml
-  - ./minio/ks.yaml
   - ./smtp-relay/ks.yaml
   - ./home-assistant/ks.yaml
   - ./nginx-reverse-proxy/ks.yaml

@@ -73,16 +73,6 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
-    # Volsync mover pods (shlink/n8n/node-red/asciinema backups) reach
-    # cluster minio for every backup cycle.
-    - toEndpoints:
-        - matchLabels:
-            io.kubernetes.pod.namespace: default
-            app.kubernetes.io/name: minio
-      toPorts:
-        - ports:
-            - port: "9000"
-              protocol: TCP
     # asciinema login links (one-time email sign-in) via the in-cluster
     # SMTP relay. Missed by the 2026-09-01 Hubble capture because no login
     # email was sent during the window.

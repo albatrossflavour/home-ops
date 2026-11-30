@@ -52,17 +52,6 @@ spec:
               protocol: UDP
             - port: "53"
               protocol: TCP
-    # Volsync mover pods for jellyfin, sabnzbd, qbittorrent, overseerr and
-    # tautulli all reach cluster Minio for backups - not scoped to specific
-    # apps since which app's mover runs varies by schedule.
-    - toEndpoints:
-        - matchLabels:
-            io.kubernetes.pod.namespace: default
-            app.kubernetes.io/name: minio
-      toPorts:
-        - ports:
-            - port: "9000"
-              protocol: TCP
     - toEndpoints:
         - {}
     # *arr apps and download clients talk to indexers, trackers and metadata

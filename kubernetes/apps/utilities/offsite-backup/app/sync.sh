@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copy the cluster MinIO's buckets to Backblaze B2, object for object, through
+# Copy the NAS MinIO's buckets to Backblaze B2, object for object, through
 # MinIO's S3 API. MinIO's on-disk format (a directory per object with xl.meta)
 # is useless without a MinIO to read it, so copying /volume2/k3sminio at the
 # file level would not give a usable offsite copy. This copies the objects
@@ -16,7 +16,7 @@
 # keeping prior versions for 30 days. That rule is not optional.
 #
 # Remotes come from RCLONE_CONFIG_* environment variables (see the
-# ExternalSecret): minio (cluster MinIO), nasminio (Luggage's own MinIO),
+# ExternalSecret): nasminio (Luggage's MinIO, read-only offsite-reader user),
 # b2, offsite (alias for the bucket), and offsitecrypt (rclone crypt over
 # offsite:crypt).
 set -u
@@ -33,14 +33,14 @@ copy_bucket() {
 # hex's restic repo is already encrypted, so it goes as-is and stays directly
 # restorable: restic -r s3:https://<b2 s3 endpoint>/<bucket>/nasminio/hex
 copy_bucket nasminio:hex offsite:nasminio/hex
-copy_bucket minio:resume offsite:k3sminio/resume
+copy_bucket nasminio:resume offsite:k3sminio/resume
 
 # Not encrypted at rest. Terraform state carries secrets, CNPG backups carry
 # whole databases.
 # CloudNativePG has backed up to the NAS MinIO since 2026-11-30. The B2 path
 # keeps its old k3sminio/ prefix so nothing had to be uploaded again.
 copy_bucket nasminio:cloudnative-pg offsitecrypt:k3sminio/cloudnative-pg
-copy_bucket minio:terraform offsitecrypt:k3sminio/terraform
+copy_bucket nasminio:terraform offsitecrypt:k3sminio/terraform
 
 # Deliberately not copied: thanos (about 196 GB of metrics that can be
 # regrown), and both MinIOs' volsync buckets (volsync goes to B2 itself).
