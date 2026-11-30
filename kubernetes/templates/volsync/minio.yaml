@@ -13,13 +13,24 @@ spec:
     template:
       engineVersion: v2
       data:
-        RESTIC_REPOSITORY: "s3:http://minio.default.svc.cluster.local:9000/volsync/${APP}"
+        # 2026-11-30: moved from the cluster MinIO (k3sminio on Luggage's slow
+        # volume2) to the NAS MinIO on volume1, same bucket name. The repos
+        # were copied across intact, same password, so history carries on.
+        # Own user limited to the bucket (1Password "volsync nas minio").
+        RESTIC_REPOSITORY: "s3:http://192.168.1.22:9000/volsync/${APP}"
         RESTIC_PASSWORD: "{{ .RESTIC_PASSWORD }}"
-        AWS_ACCESS_KEY_ID: "{{ .MINIO_ROOT_USER }}"
-        AWS_SECRET_ACCESS_KEY: "{{ .MINIO_ROOT_PASSWORD }}"
+        AWS_ACCESS_KEY_ID: "{{ .VOLSYNC_S3_ACCESS_KEY }}"
+        AWS_SECRET_ACCESS_KEY: "{{ .VOLSYNC_S3_SECRET_KEY }}"
+  data:
+    - secretKey: VOLSYNC_S3_ACCESS_KEY
+      remoteRef:
+        key: volsync nas minio
+        property: username
+    - secretKey: VOLSYNC_S3_SECRET_KEY
+      remoteRef:
+        key: volsync nas minio
+        property: password
   dataFrom:
-    - extract:
-        key: minio
     - extract:
         key: volsync-minio-template
 ---

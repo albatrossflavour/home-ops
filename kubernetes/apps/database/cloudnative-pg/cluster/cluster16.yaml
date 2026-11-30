@@ -80,8 +80,10 @@ spec:
         compression: bzip2
         maxParallel: 8
       destinationPath: s3://cloudnative-pg/
-      endpointURL: http://minio.default.svc.cluster.local:9000
-      #endpointURL: https://192.168.1.22:9000
+      # 2026-11-30: the NAS MinIO on volume1, not the cluster MinIO on the slow
+      # volume2. The bucket was copied across whole (v7 and v6), so recovery
+      # and point-in-time restore carry on.
+      endpointURL: http://192.168.1.22:9000
       # Note: serverName version needs to be incremented
       # when recovering from an existing cnpg cluster
       serverName: &currentCluster postgres16-v7
