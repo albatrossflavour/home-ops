@@ -111,13 +111,10 @@ spec:
               - port: 8080
                 protocol: TCP
         extraEgress:
+          # The bucket moved to the NAS MinIO on 2026-11-30.
           - to:
-              - namespaceSelector:
-                  matchLabels:
-                    kubernetes.io/metadata.name: default
-                podSelector:
-                  matchLabels:
-                    app.kubernetes.io/name: minio
+              - ipBlock:
+                  cidr: 192.168.1.22/32
             ports:
               - port: 9000
                 protocol: TCP
