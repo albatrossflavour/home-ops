@@ -37,7 +37,9 @@ copy_bucket minio:resume offsite:k3sminio/resume
 
 # Not encrypted at rest. Terraform state carries secrets, CNPG backups carry
 # whole databases.
-copy_bucket minio:cloudnative-pg offsitecrypt:k3sminio/cloudnative-pg
+# CloudNativePG has backed up to the NAS MinIO since 2026-11-30. The B2 path
+# keeps its old k3sminio/ prefix so nothing had to be uploaded again.
+copy_bucket nasminio:cloudnative-pg offsitecrypt:k3sminio/cloudnative-pg
 copy_bucket minio:terraform offsitecrypt:k3sminio/terraform
 
 # Deliberately not copied: thanos (about 196 GB of metrics that can be
