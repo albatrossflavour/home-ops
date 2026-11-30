@@ -24,6 +24,24 @@ spec:
       image:
         tag: v1.55.0@sha256:7bec543b83cbff641e4b568c6f28d8e9cd779e4eab3add9f8806c32af23ea1e1
       retentionPeriod: 90d
+      # Syslog on an unprivileged port; service-syslog.yaml exposes it as 514
+      # on 192.168.8.26. One stream per sending host and app, not per process.
+      syslog:
+        tcp:
+          - name: syslog-tcp
+            value: :5514
+            streamFields: '["hostname","app_name"]'
+        udp:
+          - name: syslog-udp
+            value: :5514
+            streamFields: '["hostname","app_name"]'
+      extraArgs:
+        envflag.enable: true
+        envflag.prefix: VM_
+        loggerFormat: json
+        http.shutdownDelay: 15s
+        # RFC 3164 senders (piholes, UniFi) send local time with no offset.
+        syslog.timezone: Australia/Sydney
       # Stop before the PV fills rather than failing writes.
       retentionDiskSpaceUsage: 45
       persistentVolume:
