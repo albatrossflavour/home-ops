@@ -78,6 +78,11 @@ spec:
       # https://github.com/rook/rook/issues/17245 - workaround for helm trailing newline regression
 
     cephClusterSpec:
+      # The cluster log defaults to debug, which mirrors a pgmap line every two
+      # seconds into the mon's stderr and bursts 150k of them on a mgr reconnect.
+      cephConfig:
+        global:
+          mon_cluster_log_level: info
       security:
         cephx:
           daemon:
