@@ -95,6 +95,13 @@ spec:
             .message = del(.msg)
             .node = get_env_var("VECTOR_SELF_NODE_NAME") ?? "unknown"
             .source = if exists(.facility) { "talos-kernel" } else { "talos-service" }
+            # Talos's own syslogd (sudo and the like inside pods) comes on the
+            # kernel stream with its text in content and hostname localhost.
+            if ."talos-service" == "syslogd" {
+              .message = del(.content)
+              .source = "talos-syslog"
+              del(.hostname)
+            }
             app = del(."talos-service")
             if is_null(app) { app = "kernel" }
             .app = app
