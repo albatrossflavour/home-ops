@@ -38,6 +38,10 @@ spec:
       enabled: false
     loki:
       enabled: false
+    # The chart's log collector ships to its bundled Loki, which is off, so
+    # it only ran a pod per node pushing to nothing.
+    alloy:
+      enabled: false
     localpv-provisioner:
       localpv:
         image:
