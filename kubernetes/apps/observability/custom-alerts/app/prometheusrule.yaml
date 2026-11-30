@@ -21,8 +21,11 @@ spec:
 
         - alert: PVCStorageNearlyFull
           expr: |
+            # hostpath has no quota, so its volumes report the node's root disk, which node alerts already cover
             (
               kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes
+              * on(namespace, persistentvolumeclaim) group_left()
+              kube_persistentvolumeclaim_info{storageclass!="openebs-hostpath"}
             ) > 0.85
           for: 5m
           labels:
