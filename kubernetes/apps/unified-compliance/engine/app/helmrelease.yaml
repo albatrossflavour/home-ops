@@ -280,6 +280,14 @@ spec:
       replicas: 1
       serviceMonitor:
         enabled: true
+        metricRelabelings: &kyvernoDrops
+          # 2026-11-30 cardinality audit: nothing in any PrometheusRule, Grafana dashboard, or
+          # kromgo query reads these, checked against all 737 rules and 2,941 dashboard queries.
+          # Buckets only, unless noted; _count and _sum stay where anything uses them.
+          # About 7.5k series across the controllers.
+          - action: drop
+            sourceLabels: [__name__]
+            regex: kyverno_validating_policy_execution_duration_seconds_bucket
         interval: 30s
 
     backgroundController:
@@ -311,6 +319,7 @@ spec:
       replicas: 1
       serviceMonitor:
         enabled: true
+        metricRelabelings: *kyvernoDrops
         interval: 30s
 
     reportsController:
@@ -376,6 +385,7 @@ spec:
       # rather than only what passes through admission.
       serviceMonitor:
         enabled: true
+        metricRelabelings: *kyvernoDrops
         interval: 60s
 
     cleanupController:

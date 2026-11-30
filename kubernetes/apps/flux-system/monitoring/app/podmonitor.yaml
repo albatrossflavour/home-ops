@@ -19,3 +19,10 @@ spec:
           - source-controller
   podMetricsEndpoints:
     - port: http-prom
+      metricRelabelings:
+        # 2026-11-30 cardinality audit: nothing in any PrometheusRule, Grafana dashboard, or
+        # kromgo query reads these, checked against all 737 rules and 2,941 dashboard queries.
+        # Buckets only, unless noted; _count and _sum stay where anything uses them.
+        - action: drop
+          sourceLabels: [__name__]
+          regex: gotk_reconcile_duration_seconds_bucket|workqueue_work_duration_seconds_bucket

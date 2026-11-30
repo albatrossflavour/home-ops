@@ -96,6 +96,15 @@ spec:
         enabled: true
         serviceMonitor:
           enabled: true
+          metricRelabelings:
+            # 2026-11-30 cardinality audit: nothing in any PrometheusRule, Grafana dashboard, or
+            # kromgo query reads these, checked against all 737 rules and 2,941 dashboard queries.
+            # Buckets only, unless noted; _count and _sum stay where anything uses them.
+            # About 13k series per controller. request_duration, response_duration, and
+            # response_size buckets are kept: the NGINX dashboards read them.
+            - action: drop
+              sourceLabels: [__name__]
+              regex: nginx_ingress_controller_(connect_duration_seconds|request_size|header_duration_seconds|bytes_sent)_bucket
           namespaceSelector:
             any: true
       extraArgs:

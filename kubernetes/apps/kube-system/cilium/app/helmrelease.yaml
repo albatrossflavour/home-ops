@@ -102,6 +102,13 @@ spec:
       serviceMonitor:
         enabled: true
         trustCRDsExist: true
+        metricRelabelings:
+          # 2026-11-30 cardinality audit: nothing in any PrometheusRule, Grafana dashboard, or
+          # kromgo query reads these, checked against all 737 rules and 2,941 dashboard queries.
+          # Buckets only, unless noted; _count and _sum stay where anything uses them.
+          - action: drop
+            sourceLabels: [__name__]
+            regex: cilium_(k8s_client_api_latency_time_seconds|hive_jobs_timer_run_duration_seconds|agent_api_process_time_seconds)_bucket
     dashboards:
       enabled: true
       annotations:
