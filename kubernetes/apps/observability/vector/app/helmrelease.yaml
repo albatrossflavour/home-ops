@@ -51,6 +51,10 @@ spec:
       sources:
         pods:
           type: kubernetes_logs
+          # Skip rotated files nobody is writing to. A pod that never lived
+          # long enough to save its read positions re-read every old log on
+          # each start and was OOMKilled before it caught up.
+          ignore_older_secs: 3600
         talos_service:
           type: socket
           mode: tcp
