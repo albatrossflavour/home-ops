@@ -42,6 +42,9 @@ spec:
         http.shutdownDelay: 15s
         # RFC 3164 senders (piholes, UniFi) send local time with no offset.
         syslog.timezone: Australia/Sydney
+        # The default adds _SYSTEMD_UNIT, which is a new stream per SSH
+        # session scope on the Proxmox hosts.
+        journald.streamFields: _HOSTNAME,SYSLOG_IDENTIFIER
       # Stop before the PV fills rather than failing writes.
       retentionDiskSpaceUsage: 45
       persistentVolume:
@@ -52,7 +55,8 @@ spec:
           cpu: 20m
           memory: 128Mi
         limits:
-          memory: 1Gi
+          # OOMKilled at 1Gi during the first day's backfill.
+          memory: 2Gi
       serviceMonitor:
         enabled: true
       ingress:

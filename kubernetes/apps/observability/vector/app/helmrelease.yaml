@@ -38,12 +38,14 @@ spec:
         containerPort: 6051
         hostPort: 6051
         protocol: TCP
+    # 256Mi was OOMKilled on the control-plane nodes, which carry the biggest
+    # pod logs (apiserver, etcd), while reading them for the first time.
     resources:
       requests:
         cpu: 20m
-        memory: 64Mi
+        memory: 128Mi
       limits:
-        memory: 256Mi
+        memory: 1Gi
     customConfig:
       data_dir: /vector-data-dir
       sources:
@@ -105,6 +107,9 @@ spec:
             app = del(."talos-service")
             if is_null(app) { app = "kernel" }
             .app = app
+            # cri lines carry a containerd ID as container, which would make a
+            # stream per container start.
+            if exists(.container) { .container_id = del(.container) }
             t, err = parse_timestamp(string(."talos-time") ?? "", "%+")
             if err == null { .timestamp = t }
             del(."talos-time")
@@ -119,6 +124,8 @@ spec:
             - http://victoria-logs.observability.svc.cluster.local:9428/insert/elasticsearch/
           api_version: v8
           compression: gzip
+          batch:
+            max_bytes: 5000000
           healthcheck:
             enabled: false
           query:

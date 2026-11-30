@@ -27,13 +27,13 @@ spec:
             description: Central logging isn't taking logs. Senders using TCP queue and retry; UDP syslog (UniFi) is lost while it's down.
         - alert: VictoriaLogsNoIngest
           expr: |
-            sum(increase(vl_rows_ingested_total{namespace="observability"}[30m])) == 0
+            sum by (type) (increase(vl_rows_ingested_total{namespace="observability"}[30m])) == 0
           for: 5m
           labels:
             severity: warning
           annotations:
-            summary: VictoriaLogs has stored nothing for 30 minutes
-            description: Nothing has arrived from Vector, syslog, or journald for 30 minutes, so the senders or the store are stuck.
+            summary: No {{ $labels.type }} logs for 30 minutes
+            description: Logs arriving as {{ $labels.type }} have stopped, so those senders or that listener are stuck. Per path, because pod logs never stop and would hide a dead syslog address or a stopped journal upload.
         - alert: VictoriaLogsNearRetentionCap
           expr: |
             sum by (namespace) (vl_data_size_bytes{namespace="observability"})
