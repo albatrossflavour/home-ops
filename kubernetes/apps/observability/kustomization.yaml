@@ -19,6 +19,8 @@ resources:
   - ./thanos/ks.yaml
   - ./victoria-logs/repositories/ks.yaml
   - ./victoria-logs/ks.yaml
+  - ./vmalert-logs/repositories/ks.yaml
+  - ./vmalert-logs/ks.yaml
   - ./vector/repositories/ks.yaml
   - ./vector/ks.yaml
   - ./unpoller/ks.yaml

@@ -1,0 +1,76 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: vmalert-logs
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: victoria-metrics-alert
+    namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    server:
+      fullnameOverride: vmalert-logs
+      # Rules are LogsQL against VictoriaLogs, alerts go to the existing
+      # Alertmanager, whose default route pages through Pushover.
+      datasource:
+        url: http://victoria-logs.observability.svc:9428
+      notifier:
+        alertmanager:
+          url: http://kube-prometheus-stack-alertmanager.observability.svc:9093
+      extraArgs:
+        rule.defaultRuleType: vlogs
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 128Mi
+      # Hostnames sit in a different field per source: _HOSTNAME (journald
+      # from Proxmox and PBS), node (Talos), hostname (syslog). format joins
+      # them into one host label, so one hang pages once per host.
+      config:
+        alerts:
+          groups:
+            - name: log-patterns
+              interval: 1m
+              rules:
+                - alert: HostHungOnStorage
+                  expr: >-
+                    _time:5m "blocked for more than"
+                    | format "<_HOSTNAME><node><hostname>" as host
+                    | stats by (host) count() as lines
+                  labels:
+                    severity: critical
+                  annotations:
+                    summary: "{{ $labels.host }} has tasks hung on storage"
+                    description: >-
+                      The kernel on {{ $labels.host }} logged a task blocked for over
+                      2 minutes ({{ $value }} lines in 5 minutes). Usually NFS to
+                      Luggage stalling, as on 2026-12-01 when PBS's API died.
+                      Search VictoriaLogs for "blocked for more than".
+                - alert: NfsServerNotResponding
+                  expr: >-
+                    _time:5m "nfs:" "not responding"
+                    | format "<_HOSTNAME><node><hostname>" as host
+                    | stats by (host) count() as lines
+                  labels:
+                    severity: critical
+                  annotations:
+                    summary: "{{ $labels.host }} lost its NFS server"
+                    description: >-
+                      {{ $labels.host }} logged "nfs: server ... not responding"
+                      ({{ $value }} lines in 5 minutes). If several hosts fire at
+                      once, Luggage itself is stalled.
+    serviceMonitor:
+      enabled: true

@@ -1,0 +1,26 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: vmalert-logs
+spec:
+  groups:
+    # If vmalert stops, or its LogsQL queries fail, the log pages go quiet
+    # without anything saying so.
+    - name: vmalert-logs
+      rules:
+        - alert: VmalertLogsDown
+          expr: absent(up{job="vmalert-logs"} == 1)
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: vmalert-logs is down, so log-pattern pages have stopped
+        - alert: VmalertLogsRuleErrors
+          expr: sum(increase(vmalert_execution_errors_total{job="vmalert-logs"}[15m])) > 0
+          labels:
+            severity: critical
+          annotations:
+            summary: vmalert-logs rules are failing against VictoriaLogs
+            description: "{{ $value }} rule evaluation errors in 15 minutes. Check the pod's log and /api/v1/rules for lastError."
