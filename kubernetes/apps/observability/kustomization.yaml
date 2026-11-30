@@ -17,6 +17,8 @@ resources:
   - ./shitbox-prometheus/ks.yaml
   - ./thanos/repositories/ks.yaml
   - ./thanos/ks.yaml
+  - ./victoria-logs/repositories/ks.yaml
+  - ./victoria-logs/ks.yaml
   - ./unpoller/ks.yaml
   #  - ./smartctl-exporter/ks.yaml
   - ./mqtt-exporter/ks.yaml

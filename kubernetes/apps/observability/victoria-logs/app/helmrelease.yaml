@@ -1,0 +1,55 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-logs
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: victoria-logs-single
+    namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    server:
+      fullnameOverride: victoria-logs
+      image:
+        tag: v1.55.0@sha256:7bec543b83cbff641e4b568c6f28d8e9cd779e4eab3add9f8806c32af23ea1e1
+      retentionPeriod: 90d
+      # Stop before the PV fills rather than failing writes.
+      retentionDiskSpaceUsage: 45
+      persistentVolume:
+        enabled: true
+        existingClaim: victoria-logs-vol2
+      resources:
+        requests:
+          cpu: 20m
+          memory: 128Mi
+        limits:
+          memory: 1Gi
+      ingress:
+        enabled: true
+        ingressClassName: internal
+        annotations:
+          external-dns.alpha.kubernetes.io/target: internal.${SECRET_DOMAIN}
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/group: Observability
+          gethomepage.dev/name: Logs
+          gethomepage.dev/icon: victorialogs.png
+          gethomepage.dev/description: "Central logs (VictoriaLogs)"
+        hosts:
+          - name: logs.${SECRET_DOMAIN}
+            path:
+              - /
+            port: http
+        tls:
+          - hosts:
+              - logs.${SECRET_DOMAIN}
