@@ -85,7 +85,7 @@
   "auth": {
     "users": [
       {
-        "name": "tony",
+        "name": "tgreen",
         "passwordBcrypt": "__ADMIN_BCRYPT__"
       },
       {
