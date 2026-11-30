@@ -38,23 +38,25 @@ spec:
         containerPort: 6051
         hostPort: 6051
         protocol: TCP
-    # On ogg and weatherwax Vector settles at about 1GiB (measured
-    # 2026-11-30, other nodes about 50MiB) and was OOMKilled at 256Mi and
-    # 1Gi. Why those two need so much is not yet known.
+    # Steady state is about 50-70MiB on every node. The OOMKills on ogg and
+    # weatherwax (2026-11-30) were a pod with no saved read positions reading
+    # every active log from the start, dying before it saved them, and the
+    # next pod doing the same. read_from: end below stops that.
     resources:
       requests:
         cpu: 20m
         memory: 128Mi
       limits:
-        memory: 2Gi
+        memory: 512Mi
     customConfig:
       data_dir: /vector-data-dir
       sources:
         pods:
           type: kubernetes_logs
-          # Skip rotated files nobody is writing to. A pod that never lived
-          # long enough to save its read positions re-read every old log on
-          # each start and was OOMKilled before it caught up.
+          # A file with no saved position starts at its end, not its start.
+          # Lines written while Vector is down are kept for files it already
+          # knows; only never-seen files lose their history.
+          read_from: end
           ignore_older_secs: 3600
         talos_service:
           type: socket
