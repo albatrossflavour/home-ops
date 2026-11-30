@@ -81,7 +81,12 @@ spec:
         talos_shaped:
           type: remap
           inputs: [talos_service, talos_kernel]
+          # drop_on_abort is the default: the service stream also replays kernel
+          # messages, with no service name and no original time. The kernel
+          # stream carries the same lines with their real timestamps, so keep
+          # those and drop these.
           source: |
+            if !exists(.facility) && !exists(."talos-service") { abort }
             .message = del(.msg)
             .node = get_env_var("VECTOR_SELF_NODE_NAME") ?? "unknown"
             .source = if exists(.facility) { "talos-kernel" } else { "talos-service" }
