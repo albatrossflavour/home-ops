@@ -82,7 +82,8 @@ spec:
       destinationPath: s3://cloudnative-pg/
       # 2026-11-30: the NAS MinIO on volume1, not the cluster MinIO on the slow
       # volume2. The bucket was copied across whole (v7 and v6), so recovery
-      # and point-in-time restore carry on.
+      # and point-in-time restore carry on. The old postgres16-v6 and
+      # postgres16-test-v1 folders were deleted 2026-11-30.
       endpointURL: http://192.168.1.22:9000
       # Note: serverName version needs to be incremented
       # when recovering from an existing cnpg cluster
@@ -95,10 +96,12 @@ spec:
           name: cloudnative-pg-secret
           key: aws-secret-access-key
   # Note: previousCluster needs to be set to the name of the previous
-  # cluster when recovering from an existing cnpg cluster
+  # cluster when recovering from an existing cnpg cluster. Only read when the
+  # cluster is first created. To rebuild from v7, bump currentCluster to
+  # postgres16-v8 first: CNPG refuses to archive into a folder with backups.
   bootstrap:
     recovery:
-      source: &previousCluster postgres16-v6
+      source: &previousCluster postgres16-v7
   # Note: externalClusters is needed when recovering from an existing cnpg cluster
   externalClusters:
     - name: *previousCluster
