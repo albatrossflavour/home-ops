@@ -7,3 +7,16 @@ resources:
   - ./helmrelease.yaml
   - ./service-syslog.yaml
   - ./prometheusrule.yaml
+configMapGenerator:
+  # Grafana's sidecar watches every namespace for this label.
+  - name: logs-overview-dashboard
+    files:
+      - logs-overview.json=./dashboards/logs-overview.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: Infrastructure
+        # The search panel's $query would otherwise be eaten by envsubst.
+        kustomize.toolkit.fluxcd.io/substitute: disabled
