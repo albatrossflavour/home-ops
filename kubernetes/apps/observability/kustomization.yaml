@@ -19,6 +19,8 @@ resources:
   - ./thanos/ks.yaml
   - ./victoria-logs/repositories/ks.yaml
   - ./victoria-logs/ks.yaml
+  - ./vector/repositories/ks.yaml
+  - ./vector/ks.yaml
   - ./unpoller/ks.yaml
   #  - ./smartctl-exporter/ks.yaml
   - ./mqtt-exporter/ks.yaml

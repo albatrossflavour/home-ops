@@ -1,0 +1,109 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+# Ships every pod's logs to VictoriaLogs, and receives each Talos node's own
+# service and kernel logs on hostPorts 6050 and 6051, so a node sends to the
+# Vector on itself (topf all/27-logging.yaml.tpl).
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: vector
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: vector
+    namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    role: Agent
+    image:
+      tag: 0.62.0-distroless-libc@sha256:22100806cedabab3768edd6ac919be1a3a026b1020c5b280174a54573572db9d
+    service:
+      enabled: false
+    containerPorts:
+      - name: talos-service
+        containerPort: 6050
+        hostPort: 6050
+        protocol: TCP
+      - name: talos-kernel
+        containerPort: 6051
+        hostPort: 6051
+        protocol: TCP
+    resources:
+      requests:
+        cpu: 20m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
+    customConfig:
+      data_dir: /vector-data-dir
+      sources:
+        pods:
+          type: kubernetes_logs
+        talos_service:
+          type: socket
+          mode: tcp
+          address: 0.0.0.0:6050
+          decoding:
+            codec: json
+        talos_kernel:
+          type: socket
+          mode: tcp
+          address: 0.0.0.0:6051
+          decoding:
+            codec: json
+      transforms:
+        pods_shaped:
+          type: remap
+          inputs: [pods]
+          source: |
+            .namespace = .kubernetes.pod_namespace
+            .container = .kubernetes.container_name
+            app = .kubernetes.pod_labels."app.kubernetes.io/name"
+            if is_null(app) { app = .kubernetes.pod_labels.app }
+            if is_null(app) { app = .kubernetes.container_name }
+            .app = app
+            .pod = .kubernetes.pod_name
+            .node = .kubernetes.pod_node_name
+            .source = "pod"
+            del(.kubernetes)
+            del(.file)
+            del(.source_type)
+        talos_shaped:
+          type: remap
+          inputs: [talos_service, talos_kernel]
+          source: |
+            .message = del(.msg)
+            .node = get_env_var("VECTOR_SELF_NODE_NAME") ?? "unknown"
+            .source = if exists(.facility) { "talos-kernel" } else { "talos-service" }
+            app = del(."talos-service")
+            if is_null(app) { app = "kernel" }
+            .app = app
+            t, err = parse_timestamp(string(."talos-time") ?? "", "%+")
+            if err == null { .timestamp = t }
+            del(."talos-time")
+            del(.host)
+            del(.port)
+            del(.source_type)
+      sinks:
+        victoria_logs:
+          type: elasticsearch
+          inputs: [pods_shaped, talos_shaped]
+          endpoints:
+            - http://victoria-logs.observability.svc.cluster.local:9428/insert/elasticsearch/
+          api_version: v8
+          compression: gzip
+          healthcheck:
+            enabled: false
+          query:
+            _msg_field: message
+            _time_field: timestamp
+            # One stream per node, namespace, app and container; not per pod.
+            _stream_fields: source,node,namespace,app,container
