@@ -56,6 +56,13 @@ spec:
               # localhost (paperless-ngx #14735). paperless-gpt and paperless-checker call the
               # service name, so it has to be listed or they get 400 Bad Request.
               PAPERLESS_ALLOWED_HOSTS: paperless.default.svc.cluster.local
+              # authentik sign-in for the family (provider in PAPERLESS_SOCIALACCOUNT_PROVIDERS,
+              # from the secret). Password login stays on as the fallback. Sign-ups through
+              # authentik are off: Paperless doesn't link by email, so an unconnected login
+              # would otherwise create a duplicate account. Each person connects authentik once
+              # from their profile after signing in with their password.
+              PAPERLESS_APPS: allauth.socialaccount.providers.openid_connect
+              PAPERLESS_SOCIALACCOUNT_ALLOW_SIGNUPS: "false"
               PAPERLESS_PORT: "8000"
               PAPERLESS_TIME_ZONE: "Australia/Sydney"
               PAPERLESS_WEBSERVER_WORKERS: "2"

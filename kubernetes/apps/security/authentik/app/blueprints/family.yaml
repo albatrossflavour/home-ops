@@ -1,0 +1,165 @@
+# yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
+# Family sign-in for immich and Paperless. This authentik is shared with work
+# contacts for the Puppet lab, so the family apps are bound to the Family group
+# alone: nobody in "authentik Users" can see or reach them.
+#
+# Family members join through invitation only. The family-enrolment flow
+# refuses anyone without an invitation, and puts whoever it creates straight
+# into Family. Invitations themselves are made by hand (they carry a one-time
+# token), with fixed_data pre-filling username, name, and email.
+#
+# Local logins in immich and Paperless stay on as a fallback, so authentik
+# being down never locks the family out of photos or documents.
+version: 1
+metadata:
+  name: family
+entries:
+  - model: authentik_core.group
+    id: family
+    identifiers:
+      name: Family
+    attrs:
+      users:
+        - !Find [authentik_core.user, [username, tgreen]]
+
+  # Invitation-only enrolment.
+  - model: authentik_stages_invitation.invitationstage
+    id: invitation-stage
+    identifiers:
+      name: family-invitation
+    attrs:
+      continue_flow_without_invitation: false
+  - model: authentik_stages_user_write.userwritestage
+    id: write-stage
+    identifiers:
+      name: family-enrolment-write
+    attrs:
+      user_creation_mode: always_create
+      create_users_as_inactive: false
+      create_users_group: !KeyOf family
+      user_type: internal
+  - model: authentik_flows.flow
+    id: enrolment-flow
+    identifiers:
+      slug: family-enrolment
+    attrs:
+      name: Family enrolment
+      title: Join the Green family sign-in
+      designation: enrollment
+      authentication: require_unauthenticated
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf enrolment-flow
+      order: 10
+    attrs:
+      stage: !KeyOf invitation-stage
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf enrolment-flow
+      order: 20
+    attrs:
+      stage: !Find [authentik_stages_prompt.promptstage, [name, default-source-enrollment-prompt]]
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf enrolment-flow
+      order: 30
+    attrs:
+      stage: !KeyOf write-stage
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf enrolment-flow
+      order: 40
+    attrs:
+      stage: !Find [authentik_stages_user_login.userloginstage, [name, default-source-enrollment-login]]
+
+  # immich. The app matches an OIDC login to its existing account by email, and
+  # its auto-register is off, so only the four family accounts can sign in.
+  # The secret is in 1Password "immich oidc client" and reaches the worker as
+  # IMMICH_OIDC_CLIENT_SECRET; immich holds the same value in its own config.
+  - model: authentik_providers_oauth2.oauth2provider
+    id: immich-provider
+    identifiers:
+      name: immich
+    attrs:
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      client_type: confidential
+      grant_types:
+        - authorization_code
+        - refresh_token
+      client_id: immich
+      client_secret: !Env IMMICH_OIDC_CLIENT_SECRET
+      redirect_uris:
+        - matching_mode: strict
+          url: https://immich.albatrossflavour.com/auth/login
+        - matching_mode: strict
+          url: https://immich.albatrossflavour.com/user-settings
+        # The iOS and Android apps return here after signing in.
+        - matching_mode: strict
+          url: app.immich:///oauth-callback
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, openid]]
+        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, email]]
+        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, profile]]
+  - model: authentik_core.application
+    id: immich-app
+    identifiers:
+      slug: immich
+    attrs:
+      name: immich
+      group: Family
+      provider: !KeyOf immich-provider
+      meta_launch_url: https://immich.albatrossflavour.com/
+      meta_description: Family photos
+      policy_engine_mode: any
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf immich-app
+      group: !KeyOf family
+    attrs:
+      order: 0
+
+  # Paperless. It doesn't link an OIDC login to an existing account by email:
+  # each person signs in with their password once and connects authentik from
+  # their profile. Social sign-ups are off on the Paperless side, so an
+  # unconnected login is refused rather than creating a duplicate account.
+  # The secret is in 1Password "paperless oidc client".
+  - model: authentik_providers_oauth2.oauth2provider
+    id: paperless-provider
+    identifiers:
+      name: paperless
+    attrs:
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      client_type: confidential
+      grant_types:
+        - authorization_code
+        - refresh_token
+      client_id: paperless
+      client_secret: !Env PAPERLESS_OIDC_CLIENT_SECRET
+      redirect_uris:
+        - matching_mode: strict
+          url: https://paperless.albatrossflavour.com/accounts/oidc/authentik/login/callback/
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, openid]]
+        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, email]]
+        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, profile]]
+  - model: authentik_core.application
+    id: paperless-app
+    identifiers:
+      slug: paperless
+    attrs:
+      name: Paperless
+      group: Family
+      provider: !KeyOf paperless-provider
+      meta_launch_url: https://paperless.albatrossflavour.com/
+      meta_description: Family documents
+      policy_engine_mode: any
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf paperless-app
+      group: !KeyOf family
+    attrs:
+      order: 0

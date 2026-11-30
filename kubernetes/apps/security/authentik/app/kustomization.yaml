@@ -15,6 +15,7 @@ configMapGenerator:
       - blueprints/seamstress.yaml
       - blueprints/homepage-widget.yaml
       - blueprints/pobs-mcp.yaml
+      - blueprints/family.yaml
 generatorOptions:
   disableNameSuffixHash: true
   #  - ./outpost.yaml
