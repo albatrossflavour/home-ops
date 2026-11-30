@@ -24,7 +24,9 @@ spec:
   values:
     role: Agent
     image:
-      tag: 0.62.0-distroless-libc@sha256:22100806cedabab3768edd6ac919be1a3a026b1020c5b280174a54573572db9d
+      # The chart copies the tag into a label, so the digest goes in sha.
+      tag: 0.62.0-distroless-libc
+      sha: 22100806cedabab3768edd6ac919be1a3a026b1020c5b280174a54573572db9d
     service:
       enabled: false
     containerPorts:
