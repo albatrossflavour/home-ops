@@ -67,6 +67,7 @@
         "Thumbs.db",
         "/mnt/apps/immich/thumbs",
         "/mnt/apps/immich/encoded-video",
+        "/mnt/apps/syslog",
         "node_modules"
       ],
       "schedule": {
