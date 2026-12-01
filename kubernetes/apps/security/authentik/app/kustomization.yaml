@@ -18,6 +18,9 @@ configMapGenerator:
       - blueprints/family.yaml
       - blueprints/passkeys.yaml
       - blueprints/signup-approval.yaml
+  - name: authentik-email-templates
+    files:
+      - email-templates/new-signup.html
 generatorOptions:
   disableNameSuffixHash: true
   #  - ./outpost.yaml

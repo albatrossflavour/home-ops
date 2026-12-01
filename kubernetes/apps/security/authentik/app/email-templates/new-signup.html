@@ -1,0 +1,24 @@
+{% extends "email/base.html" %}
+{% comment %}
+Sent by the new-signup-email transport (blueprints/signup-approval.yaml) when
+someone uses "Sign up". The default event_notification.html dumps the raw event.
+{% endcomment %}
+{% block content %}
+<tr>
+  <td align="center">
+    <h1>New sign-up waiting for approval</h1>
+  </td>
+</tr>
+<tr>
+  <td align="center" style="max-width: 300px; padding: 20px 0; color: #212124;">
+    <strong>{{ key_value.event_user_username }}</strong><br>
+    {{ key_value.event_user_email }}<br><br>
+    The account is inactive until it's activated under Directory, Users.
+  </td>
+</tr>
+<tr>
+  <td align="center" class="btn btn-primary">
+    <a href="https://id.albatrossflavour.com/if/admin/#/identity/users" rel="noopener noreferrer" target="_blank">Review users</a>
+  </td>
+</tr>
+{% endblock %}
