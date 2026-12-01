@@ -64,7 +64,9 @@ spec:
               # hr paperless, then set PAPERLESS_DISABLE_REGULAR_LOGIN=false on the deployment.
               PAPERLESS_APPS: allauth.socialaccount.providers.openid_connect
               PAPERLESS_SOCIALACCOUNT_ALLOW_SIGNUPS: "false"
-              PAPERLESS_DISABLE_REGULAR_LOGIN: "true"
+              # Back on from 2026-12-02 while the family accounts are connected to authentik.
+              # Set to "true" again once everyone has linked theirs.
+              PAPERLESS_DISABLE_REGULAR_LOGIN: "false"
               PAPERLESS_PORT: "8000"
               PAPERLESS_TIME_ZONE: "Australia/Sydney"
               PAPERLESS_WEBSERVER_WORKERS: "2"
