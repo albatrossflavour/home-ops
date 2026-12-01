@@ -1,0 +1,31 @@
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: pobs-sync
+---
+# Writes the Puppet alert rules and one ConfigMap per board, and deletes board
+# ConfigMaps it made that the dashboard node no longer has.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pobs-sync
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "create", "patch", "delete"]
+  - apiGroups: ["monitoring.coreos.com"]
+    resources: ["prometheusrules"]
+    verbs: ["get", "create", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pobs-sync
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: pobs-sync
+subjects:
+  - kind: ServiceAccount
+    name: pobs-sync

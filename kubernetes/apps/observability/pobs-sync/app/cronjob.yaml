@@ -12,7 +12,7 @@
 apiVersion: batch/v1
 kind: CronJob
 metadata:
-  name: pobs-alert-sync
+  name: pobs-sync
 spec:
   schedule: "17 6 * * *"
   concurrencyPolicy: Forbid
@@ -24,6 +24,7 @@ spec:
       template:
         spec:
           restartPolicy: Never
+          serviceAccountName: pobs-sync
           initContainers:
             # promtool from the same Prometheus version the cluster runs, copied
             # into a shared volume so the python image needs nothing installed.
@@ -52,12 +53,6 @@ spec:
             - name: sync
               image: python:3.15-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928
               command: ["python3", "-I", "/app/sync.py"]
-              env:
-                - name: GITHUB_TOKEN
-                  valueFrom:
-                    secretKeyRef:
-                      name: pobs-alert-sync
-                      key: github_token
               volumeMounts:
                 - name: script
                   mountPath: /app
@@ -84,7 +79,7 @@ spec:
           volumes:
             - name: script
               configMap:
-                name: pobs-alert-sync-script
+                name: pobs-sync-script
             # Created by kube-prometheus-stack's ExternalSecret (pdctng R845).
             - name: tls
               secret:
