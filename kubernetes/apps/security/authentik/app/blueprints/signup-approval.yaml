@@ -61,13 +61,3 @@ entries:
       policy: !KeyOf new-user-policy
     attrs:
       order: 0
-  # Replaced by new-user-created-with-link above.
-  - model: authentik_policies.policybinding
-    state: absent
-    identifiers:
-      target: !KeyOf new-user-rule
-      policy: !Find [authentik_policies_event_matcher.eventmatcherpolicy, [name, new-user-created]]
-  - model: authentik_policies_event_matcher.eventmatcherpolicy
-    state: absent
-    identifiers:
-      name: new-user-created
