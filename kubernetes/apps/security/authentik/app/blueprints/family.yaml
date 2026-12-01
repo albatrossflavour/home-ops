@@ -142,6 +142,9 @@ entries:
       redirect_uris:
         - matching_mode: strict
           url: https://paperless.albatrossflavour.com/accounts/oidc/authentik/login/callback/
+        # The Paperless mobile app.
+        - matching_mode: strict
+          url: x-paperless://oidc-callback
       signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
       property_mappings:
         - !Find [authentik_providers_oauth2.scopemapping, [scope_name, openid]]
