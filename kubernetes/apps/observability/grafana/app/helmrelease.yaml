@@ -430,9 +430,11 @@ spec:
         searchNamespace: ALL
         label: grafana_dashboard
         # A grafana_folder annotation picks the folder (pobs-sync's boards go
-        # to Puppet); anything without one stays in Kubernetes, as before.
+        # to Puppet). One without it lands in General, which Viewers can see,
+        # so every source sets it (kube-prometheus-stack and CloudNativePG put
+        # theirs in Kubernetes). defaultFolderName doesn't help: the chart
+        # moves the provider's root along with it.
         folderAnnotation: grafana_folder
-        defaultFolderName: Kubernetes
         provider:
           disableDelete: true
           foldersFromFilesStructure: true

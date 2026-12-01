@@ -326,3 +326,9 @@ spec:
     grafana:
       enabled: false
       forceDeployDashboards: true
+      # Grafana's sidecar files dashboards by this annotation, and one without
+      # it lands in General, which Viewers can see.
+      sidecar:
+        dashboards:
+          annotations:
+            grafana_folder: Kubernetes
