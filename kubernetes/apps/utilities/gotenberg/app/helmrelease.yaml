@@ -31,7 +31,7 @@ spec:
           app:
             image:
               repository: gotenberg/gotenberg
-              tag: "latest@sha256:daede2c52129da3b9eef655fdad5de0c0a978f1119bb1c459ee88388982b1b70"
+              tag: "latest@sha256:af079892eed11cd6e39a04a30bd5f59b7b212dadac944e6d89cecad2d7a34c81"
             args:
               - gotenberg
               - --chromium-disable-javascript=true
