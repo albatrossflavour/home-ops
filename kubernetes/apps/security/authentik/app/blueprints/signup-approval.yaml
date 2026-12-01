@@ -4,7 +4,8 @@
 # confirmation email. By default confirming that email activated the account,
 # and Grafana has no group binding, so a stranger could reach it. Now the
 # account stays inactive after confirmation, and authentik Admins get an
-# email and a notification to approve it (Directory, Users, Activate).
+# email and a notification to approve it: the email's button opens the user, then Edit and switch on
+# "Is active".
 #
 # Family sign-up (family.yaml) is invitation-only, so it isn't touched.
 version: 1
@@ -16,13 +17,26 @@ entries:
       name: email-account-confirmation
     attrs:
       activate_user_on_success: false
-  - model: authentik_policies_event_matcher.eventmatcherpolicy
+  # Matches a new user and stores a link to their page on the event, which the
+  # notification copies into its button. authentik doesn't link these itself.
+  # The rule runs its policies before the email task loads the event, so the
+  # saved link is there by the time the email is built.
+  - model: authentik_policies_expression.expressionpolicy
     id: new-user-policy
     identifiers:
-      name: new-user-created
+      name: new-user-created-with-link
     attrs:
-      action: model_created
-      model: authentik_core.user
+      expression: |
+        event = request.context.get("event")
+        if event is None or event.action != "model_created":
+            return False
+        model = event.context.get("model") or {}
+        if model.get("app") != "authentik_core" or model.get("model_name") != "user":
+            return False
+        event.context["hyperlink"] = f"https://id.albatrossflavour.com/if/admin/#/identity/users/{model['pk']}"
+        event.context["hyperlink_label"] = "Open the user to activate"
+        event.save(update_fields=["context"])
+        return True
   - model: authentik_events.notificationtransport
     id: new-signup-email
     identifiers:
@@ -47,3 +61,13 @@ entries:
       policy: !KeyOf new-user-policy
     attrs:
       order: 0
+  # Replaced by new-user-created-with-link above.
+  - model: authentik_policies.policybinding
+    state: absent
+    identifiers:
+      target: !KeyOf new-user-rule
+      policy: !Find [authentik_policies_event_matcher.eventmatcherpolicy, [name, new-user-created]]
+  - model: authentik_policies_event_matcher.eventmatcherpolicy
+    state: absent
+    identifiers:
+      name: new-user-created
