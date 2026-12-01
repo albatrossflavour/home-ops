@@ -33,6 +33,11 @@ entries:
         model = event.context.get("model") or {}
         if model.get("app") != "authentik_core" or model.get("model_name") != "user":
             return False
+        # Saving the event below re-runs every notification rule on it. Without
+        # this guard each re-run saved and notified again: 22 emails for one
+        # sign-up on 2026-12-01.
+        if event.context.get("hyperlink"):
+            return False
         event.context["hyperlink"] = f"https://id.albatrossflavour.com/if/admin/#/identity/users/{model['pk']}"
         event.context["hyperlink_label"] = "Open the user to activate"
         event.save(update_fields=["context"])
