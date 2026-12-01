@@ -10,3 +10,8 @@ configMapGenerator:
     files:
       - sync.py
       - boards.py
+    options:
+      annotations:
+        # boards.py and sync.py are full of ${DS_...} strings that Flux's
+        # envsubst would otherwise try to fill in.
+        kustomize.toolkit.fluxcd.io/substitute: disabled

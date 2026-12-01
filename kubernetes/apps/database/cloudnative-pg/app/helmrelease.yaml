@@ -63,3 +63,6 @@ spec:
       podMonitorEnabled: false
       grafanaDashboard:
         create: true
+        # Without a folder Grafana's sidecar puts it in General, which Viewers can see.
+        annotations:
+          grafana_folder: Kubernetes
