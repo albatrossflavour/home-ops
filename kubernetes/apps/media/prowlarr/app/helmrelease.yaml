@@ -109,6 +109,13 @@ spec:
       config:
         enabled: true
         type: emptyDir
+      # Without its own volume the kubelet creates /config/Definitions as root to
+      # hold the Custom mount, and Prowlarr (nobody) can't write indexer updates.
+      definitions:
+        enabled: true
+        type: emptyDir
+        globalMounts:
+          - path: /config/Definitions
       custom-definitions:
         enabled: true
         type: configMap
