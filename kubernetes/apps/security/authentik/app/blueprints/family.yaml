@@ -8,8 +8,9 @@
 # into Family. Invitations themselves are made by hand (they carry a one-time
 # token), with fixed_data pre-filling username, name, and email.
 #
-# Local logins in immich and Paperless stay on as a fallback, so authentik
-# being down never locks the family out of photos or documents.
+# Local logins in immich, Paperless, and Grafana are off from 2026-12-01. If
+# authentik is down, each comes back with kubectl: see research/authentik.md
+# in the vault.
 version: 1
 metadata:
   name: family

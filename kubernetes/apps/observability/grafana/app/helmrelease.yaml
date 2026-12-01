@@ -75,6 +75,10 @@ spec:
       auth:
         signout_redirect_url: "https://id.albatrossflavour.com/application/o/grafana/end-session/"
         oauth_auto_login: false
+        # authentik only. To get the password form back if authentik is down:
+        # flux suspend hr grafana, then set GF_AUTH_DISABLE_LOGIN_FORM=false
+        # on the deployment (research/authentik.md in the vault).
+        disable_login_form: true
       auth.generic_oauth:
         name: authentik
         enabled: true
