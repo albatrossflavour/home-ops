@@ -17,6 +17,7 @@ configMapGenerator:
       - blueprints/pobs-mcp.yaml
       - blueprints/family.yaml
       - blueprints/passkeys.yaml
+      - blueprints/signup-approval.yaml
 generatorOptions:
   disableNameSuffixHash: true
   #  - ./outpost.yaml
