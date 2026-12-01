@@ -479,8 +479,13 @@ spec:
 
       ingressClassName: external
       hosts: ["grafana.${SECRET_DOMAIN}"]
+    # Sessions, stars and preferences live in grafana.db, so without a volume
+    # every restart signed everyone out (2026-12-01).
     persistence:
-      enabled: false
+      enabled: true
+      type: pvc
+      storageClassName: ceph-block
+      size: 1Gi
     testFramework:
       enabled: false
     extraContainers: |
