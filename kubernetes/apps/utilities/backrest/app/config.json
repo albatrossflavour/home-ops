@@ -69,6 +69,8 @@
         "/mnt/apps/immich/encoded-video",
         "/mnt/apps/syslog",
         "/mnt/apps/syncthing",
+        "/mnt/apps/matter-server/data/5591047964470882398.json.backup",
+        "/mnt/apps/shitbox/driver-stats.json-",
         "node_modules"
       ],
       "schedule": {
