@@ -24,3 +24,4 @@ resources:
   - ./drawio/ks.yaml
   - ./offsite-backup/ks.yaml
   - ./backrest/ks.yaml
+  - ./immich-power-tools/ks.yaml
