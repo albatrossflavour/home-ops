@@ -98,6 +98,9 @@ entries:
         # The iOS and Android apps return here after signing in.
         - matching_mode: strict
           url: app.immich:///oauth-callback
+        # Immich Power Tools signs in through immich's own client.
+        - matching_mode: strict
+          url: https://immich-tools.albatrossflavour.com/api/auth/oauth/callback
       signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
       property_mappings:
         - !Find [authentik_providers_oauth2.scopemapping, [scope_name, openid]]
