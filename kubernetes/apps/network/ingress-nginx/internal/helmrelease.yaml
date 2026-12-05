@@ -107,4 +107,5 @@ spec:
           # usage observed up to ~345Mi.
           memory: 256Mi
         limits:
-          memory: 750Mi
+          # Uploads buffer up to client-body-buffer-size (100M) each in RAM.
+          memory: 1536Mi
