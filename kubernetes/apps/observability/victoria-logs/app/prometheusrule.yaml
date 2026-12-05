@@ -25,9 +25,10 @@ spec:
           annotations:
             summary: VictoriaLogs is down
             description: Central logging isn't taking logs. Senders using TCP queue and retry; UDP syslog (UniFi) is lost while it's down.
+        # Nothing sends jsonline, so one manual test row would fire this until a restart.
         - alert: VictoriaLogsNoIngest
           expr: |
-            sum by (type) (increase(vl_rows_ingested_total{namespace="observability"}[30m])) == 0
+            sum by (type) (increase(vl_rows_ingested_total{namespace="observability", type!="jsonline"}[30m])) == 0
           for: 5m
           labels:
             severity: warning
