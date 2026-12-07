@@ -678,7 +678,6 @@ tasks:
       Verifies backup systems are functional and recent backups completed.
 
       Checks:
-      - Cluster Minio (hourly backups) is running
       - NAS Minio (daily backups) is accessible
       - Recent backups completed for all apps
       - Critical apps have backups within 48h

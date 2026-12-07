@@ -59,40 +59,15 @@ check_dependencies() {
     fi
 }
 
-check_cluster_minio() {
-    CHECKS_TOTAL=$((CHECKS_TOTAL + 1))
-    log_info "Checking cluster Minio health..."
-
-    # Check Minio pod is running (filter out Completed/Succeeded pods)
-    local RUNNING_PODS
-    RUNNING_PODS=$(kubectl --kubeconfig "$KUBECONFIG" get pod -n default -l app.kubernetes.io/name=minio --field-selector=status.phase=Running -o json 2>/dev/null | jq -r '.items | length')
-
-    if [ "$RUNNING_PODS" -gt 0 ]; then
-        log_success "Cluster Minio pod is Running"
-    else
-        log_error "Cluster Minio pod is not Running"
-        return
-    fi
-
-    # Check Minio service is accessible
-    if kubectl --kubeconfig "$KUBECONFIG" get svc -n default minio -o jsonpath='{.spec.clusterIP}' &>/dev/null; then
-        local MINIO_IP
-        MINIO_IP=$(kubectl --kubeconfig "$KUBECONFIG" get svc -n default minio -o jsonpath='{.spec.clusterIP}')
-        log_success "Cluster Minio service accessible at $MINIO_IP:9000"
-    else
-        log_error "Cluster Minio service not found"
-    fi
-}
-
 check_nas_minio() {
     CHECKS_TOTAL=$((CHECKS_TOTAL + 1))
     log_info "Checking NAS Minio connectivity..."
 
     # Try to create a test pod to check NAS Minio access
     # We'll use a secret from an app that has NAS backup configured
-    local TEST_APP="overseerr"
-    local TEST_NS="media"
-    local SECRET="${TEST_APP}-volsync-r2-secret"
+    local TEST_APP="home-assistant"
+    local TEST_NS="default"
+    local SECRET="${TEST_APP}-volsync-secret"
 
     if ! kubectl --kubeconfig "$KUBECONFIG" get secret -n "$TEST_NS" "$SECRET" &>/dev/null; then
         log_warning "Cannot verify NAS Minio (test secret $SECRET not found)"
@@ -244,7 +219,6 @@ main() {
     echo "  Namespaces: ${NAMESPACES[*]}"
     echo ""
 
-    check_cluster_minio
     echo ""
 
     check_nas_minio
