@@ -6,7 +6,10 @@ puppet-ca.pem, so each exists once, here.
 
 The lab's managed nodes have no DNS records of their own. PuppetDB knows every
 node's certname and current address, which beats a hand-kept list on
-DHCP-assigned addresses.
+DHCP-assigned addresses. Every certname matching LAB_RE is published, infra
+nodes as well as agents, so a new Puppet-managed node needs no curated entry
+or pull request (Tony, 2026-12-02, as pobs-sync went straight into the cluster
+on 2026-12-01). A name the curated file lists keeps its curated address.
 
 pecdm clusters need a second source. Their PE nodes have to resolve each other
 before PE is installed, so they can't wait for PuppetDB. Proxmox knows them from
@@ -25,9 +28,11 @@ next run:
   allow_regex   allow-list regexes. Each is written with a comment starting
                 COMMENT_TAG, and a tagged regex no longer listed is removed.
 
-Only records matching MANAGED_RE or PROXMOX_MANAGED_RE, names in the curated
-file, and tagged regexes are ever touched, so everything else hand-kept in the
-Pi-holes is never at risk. If a source can't be read, its records are left
+Only records matching MANAGED_RE or PROXMOX_MANAGED_RE, names PuppetDB
+reports on this run, names in the curated file, and tagged regexes are ever
+touched, so everything else hand-kept in the Pi-holes is never at risk. A node
+purged from PuppetDB keeps its record until its name goes in absent_hosts, as a
+curated name does. If a source can't be read, its records are left
 alone rather than removed.
 
 Managed records are written to the primary Pi-hole and to every replica in
@@ -49,6 +54,8 @@ Env:
   PUPPETDB_TOKEN    required, PE RBAC token (PuppetDB takes X-Authentication)
   PUPPETDB_CACERT   optional path to the Puppet CA cert; unset means no verify
   MANAGED_RE        default -puppet-(development|production)-\\d+\\.(lab|gce)\\.
+  LAB_RE            default \\.(lab|gce)\\.albatrossflavour\\.com$, the certnames
+                    published from PuppetDB
   PROXMOX_URL       default https://192.168.5.10:8006
   PROXMOX_TOKEN     optional, "user@realm!tokenid=secret". Unset skips Proxmox
   PROXMOX_TAG       default pecdm
@@ -78,6 +85,7 @@ PDB = os.environ.get(
 MANAGED = re.compile(
     os.environ.get("MANAGED_RE", r"-puppet-(development|production)-\d+\.(lab|gce)\.")
 )
+LAB = re.compile(os.environ.get("LAB_RE", r"\.(lab|gce)\.albatrossflavour\.com$"))
 PVE = os.environ.get("PROXMOX_URL", "https://192.168.5.10:8006").rstrip("/")
 PVE_TAG = os.environ.get("PROXMOX_TAG", "pecdm")
 PVE_MANAGED = re.compile(
@@ -341,25 +349,33 @@ def sync_pihole(base, want, managed, cur, lines):
 
 
 def main():
-    want = set()
+    cur = curated_source()
+    curated_names = {e.split()[1] for e in (cur or {}).get("hosts", [])}
+
+    want, seen = set(), set()
     for row in puppetdb_inventory():
         fqdn, ip = row["certname"], row.get("facts.networking.ip")
-        if not ip or not MANAGED.search(fqdn):
+        if not ip or not LAB.search(fqdn) or fqdn in curated_names:
             continue
         try:
             ipaddress.ip_address(ip)
         except ValueError:
             continue
         want.add(f"{ip} {fqdn}")
+        seen.add(fqdn)
 
-    # Each source only manages its own records, and only when it was readable
+    # Each source only manages its own records, and only when it was readable.
+    # PuppetDB's are the agent pattern and the names it reported this run, so
+    # a hand-kept record for any other lab name is never touched.
     managed = [MANAGED]
+    reported = names_re(seen)
+    if reported:
+        managed.append(reported)
     pve = proxmox_inventory()
     if pve is not None:
         want |= pve
         managed.append(PVE_MANAGED)
 
-    cur = curated_source()
     if cur is not None:
         want |= set(cur.get("hosts", []))
         owned = names_re(
