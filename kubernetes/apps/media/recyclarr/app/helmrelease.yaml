@@ -1,0 +1,96 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: recyclarr
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: recyclarr
+      version: 9.0.0
+      sourceRef:
+        kind: HelmRepository
+        name: recyclarr
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    apiKey:
+      existingSecret: recyclarr-secret
+    envFrom:
+      - secretRef:
+          name: recyclarr-secret
+    env:
+      - name: TZ
+        value: Australia/Sydney
+    deploymentAnnotations:
+      reloader.stakater.com/auto: "true"
+    persistence:
+      state:
+        storageClass: ceph-block
+    resources:
+      requests:
+        cpu: 10m
+        memory: 128Mi
+      limits:
+        memory: 512Mi
+    settings:
+      content: |
+        server:
+          schedule:
+            cron: 0 5 * * *
+          logging:
+            format: text
+    # Upgrades stay off so only new grabs use the better profiles; existing files are left alone.
+    # Sonarr's hand-added anime formats are untouched because Recyclarr only manages formats it created.
+    configs:
+      files:
+        sonarr.yml: |
+          sonarr:
+            sonarr:
+              base_url: http://sonarr.media.svc.cluster.local
+              api_key: !env_var SONARR_API_KEY
+              quality_definition:
+                type: series
+              quality_profiles:
+                - trash_id: 72dae194fc92bf828f32cde7744e51a1 # WEB-1080p
+                  upgrade:
+                    allowed: false
+                  reset_unmatched_scores:
+                    enabled: true
+              custom_format_groups:
+                add:
+                  - trash_id: 158188097a58d7687dee647e04af0da3 # [Optional] Golden Rule HD
+                  - trash_id: 59c3af66780d08332fdc64e68297098f # [Unwanted] Unwanted Formats
+                  - trash_id: 85fae4a2294965b75710ef2989c850eb # [Streaming Services] HD/UHD boost
+        radarr.yml: |
+          radarr:
+            radarr:
+              base_url: http://radarr.media.svc.cluster.local
+              api_key: !env_var RADARR_API_KEY
+              quality_definition:
+                type: movie
+              quality_profiles:
+                - trash_id: d1d67249d3890e49bc12e275d989a7e9 # HD Bluray + WEB
+                  upgrade:
+                    allowed: false
+                  reset_unmatched_scores:
+                    enabled: true
+                - trash_id: 64fb5f9858489bdac2af690e27c8f42f # UHD Bluray + WEB
+                  upgrade:
+                    allowed: false
+                  reset_unmatched_scores:
+                    enabled: true
+              custom_format_groups:
+                add:
+                  - trash_id: f8bf8eab4617f12dfdbd16303d8da245 # [Optional] Golden Rule HD
+                  - trash_id: ff204bbcecdd487d1cefcefdbf0c278d # [Optional] Golden Rule UHD
+                  - trash_id: a3ac6af01d78e4f21fcb75f601ac96df # [Unwanted] Unwanted Formats
