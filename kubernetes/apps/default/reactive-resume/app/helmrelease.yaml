@@ -71,6 +71,11 @@ spec:
               S3_SECRET_ACCESS_KEY: "$(RESUME_S3_SECRET_KEY)"
               S3_FORCE_PATH_STYLE: "true"
               CHROME_URL: "ws://localhost:3001"
+              OAUTH_PROVIDER_NAME: "authentik"
+              OAUTH_CLIENT_ID: "resume"
+              OAUTH_DISCOVERY_URL: "https://id.albatrossflavour.com/application/o/resume/.well-known/openid-configuration"
+              # authentik is the only way in; the Family group binding decides who.
+              FLAG_DISABLE_EMAIL_AUTH: "true"
             envFrom:
               - secretRef:
                   name: resume-secret
