@@ -22,9 +22,6 @@ spec:
       retries: 3
   uninstall:
     keepHistory: false
-  # dependsOn:
-  #   - name: send-redis
-  #     namespace: utilities
   values:
     controllers:
       main:
@@ -43,9 +40,6 @@ spec:
               MAX_EXPIRE_SECONDS: 2630000
               DEFAULT_DOWNLOADS: 50
               EXPIRE_TIMES_SECONDS: 3600,86400,604800,2592000,31536000
-            # envFrom:
-            #   - secretRef:
-            #       name: send-secret
             # Sized from 7d of real usage rather than guessed - 30d queries
             # cross Thanos' 14d raw-retention boundary and return nothing
             # useful for a gauge. Observed: memory avg 31.7Mi, p95 and max
