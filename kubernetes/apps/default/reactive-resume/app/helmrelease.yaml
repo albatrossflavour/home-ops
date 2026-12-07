@@ -131,6 +131,8 @@ spec:
         className: internal
         annotations:
           external-dns.alpha.kubernetes.io/target: internal.${SECRET_DOMAIN}
+          # Only a bare / redirects, so shared resume links still work.
+          nginx.ingress.kubernetes.io/app-root: /dashboard
           gethomepage.dev/enabled: "true"
           gethomepage.dev/group: Utilities
           gethomepage.dev/name: Reactive Resume
