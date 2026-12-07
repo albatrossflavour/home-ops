@@ -19,9 +19,9 @@ entries:
     id: family
     identifiers:
       name: Family
-    attrs:
-      users:
-        - !Find [authentik_core.user, [username, tgreen]]
+    # No users list: the blueprint would reset membership to it on every apply,
+    # dropping everyone the invitation flow has added since.
+    attrs: {}
 
   # Invitation-only enrolment.
   - model: authentik_stages_invitation.invitationstage
