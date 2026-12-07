@@ -130,21 +130,6 @@ spec:
             access: proxy
             url: http://victoria-logs.observability.svc.cluster.local:9428
             isDefault: false
-          - name: Tempo
-            type: tempo
-            uid: tempo
-            access: proxy
-            url: http://tempo.observability.svc.cluster.local:3200
-            jsonData:
-              httpMethod: GET
-              tracesToMetrics:
-                datasourceUid: prometheus
-              serviceMap:
-                datasourceUid: prometheus
-              search:
-                hide: false
-              nodeGraph:
-                enabled: true
           - name: Alertmanager
             type: alertmanager
             uid: alertmanager
@@ -196,14 +181,6 @@ spec:
             editable: true
             options:
               path: /var/lib/grafana/dashboards/nodes
-          - name: tempo
-            orgId: 1
-            folder: "Tempo"
-            type: file
-            disableDeletion: false
-            editable: true
-            options:
-              path: /var/lib/grafana/dashboards/tempo
     dashboards:
       media:
         exportarr:
@@ -405,17 +382,6 @@ spec:
           datasource:
             - { name: DS_PROMETHEUS, value: Prometheus }
             - { name: VAR_REPLICATIONDESTNAME, value: .*-dst }
-      tempo:
-        tempo-red-metrics:
-          # renovate: depName="Tempo / RED Metrics"
-          gnetId: 21202
-          revision: 1
-          datasource: Prometheus
-        opentelemetry-tempo:
-          # renovate: depName="OpenTelemetry & Tempo"
-          gnetId: 23242
-          revision: 1
-          datasource: Prometheus
     sidecar:
       image:
         registry: ghcr.io

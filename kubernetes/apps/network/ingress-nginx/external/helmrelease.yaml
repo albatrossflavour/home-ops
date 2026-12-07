@@ -73,11 +73,6 @@ spec:
         enable-real-ip: "true"
         forwarded-for-header: CF-Connecting-IP
         proxy-real-ip-cidr: 10.69.0.0/16
-        # OpenTelemetry tracing to Grafana Tempo
-        enable-opentelemetry: "true"
-        otlp-collector-host: tempo.observability.svc.cluster.local
-        otlp-collector-port: "4317"
-        otel-service-name: nginx-external
         hsts-max-age: 31449600
         keep-alive-requests: 10000
         keep-alive: 120

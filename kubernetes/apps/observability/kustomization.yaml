@@ -8,7 +8,6 @@ resources:
   - ./custom-alerts/ks.yaml
   - ./pobs-sync/ks.yaml
   - ./grafana/ks.yaml
-  - ./tempo/ks.yaml
   - ./blackbox-exporter/ks.yaml
   - ./gatus/ks.yaml
   - ./healthcheck-ping/ks.yaml
