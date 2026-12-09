@@ -33,7 +33,7 @@ spec:
               repository: ghcr.io/albatrossflavour/toodlepip-site
               # 2026-08-31: digest pinned so Renovate can track it - "latest"
               # alone gives it nothing to diff against.
-              tag: "latest@sha256:7ec7b0cad3350ecd50e9a29a4d7f4f8d81496ce09cfbd25c1cbbfdf50f9d5e2d"
+              tag: "latest@sha256:0a262a40d6a860037597076e07bbdc7b18a18f6f7d727583040ef6a569a38e12"
               pullPolicy: Always
             resources:
               requests:
@@ -44,7 +44,7 @@ spec:
           contact-api:
             image:
               repository: ghcr.io/albatrossflavour/toodlepip-contact-api
-              tag: "latest@sha256:84e77b161fc55ff476512c538abe61cc7c7d7f4333300404360474ab094669d9"
+              tag: "latest@sha256:2854612e5e53a25ab6be9f3fb16189f755b5196953f43512b812f225bb5243db"
               pullPolicy: Always
             env:
               PORT: "3000"
@@ -73,7 +73,7 @@ spec:
           scanner:
             image:
               repository: ghcr.io/albatrossflavour/toodlepip-scanner
-              tag: "latest@sha256:7d95d3c2e47fbacb802ad8028d3a86d3f5e5d8833af357bd4ecd691c639cd36a"
+              tag: "latest@sha256:45124c9fa97c8c34a6dce069f587e2cc53c30652ce669aa61eb9b05868febc4e"
               pullPolicy: Always
             env:
               GALLERY_SOURCE: /gallery-source
