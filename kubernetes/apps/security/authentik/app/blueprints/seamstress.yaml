@@ -2,8 +2,8 @@
 # seamstress.lab's Puppet module reference signs in through this OIDC client
 # (seamstress's oauth2-proxy). The client secret is in 1Password
 # "seamstress oidc client" and reaches the worker as
-# SEAMSTRESS_OIDC_CLIENT_SECRET through authentik-secret. Only authentik
-# Admins may use it.
+# SEAMSTRESS_OIDC_CLIENT_SECRET through authentik-secret. authentik Admins
+# and Puppet Viewer may use it, as for the Puppet console.
 version: 1
 metadata:
   name: seamstress
@@ -47,3 +47,9 @@ entries:
       group: !Find [authentik_core.group, [name, authentik Admins]]
     attrs:
       order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf app
+      group: !Find [authentik_core.group, [name, Puppet Viewer]]
+    attrs:
+      order: 1
