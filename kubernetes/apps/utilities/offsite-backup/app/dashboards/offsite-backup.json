@@ -510,7 +510,7 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 8,
+        "w": 6,
         "x": 0,
         "y": 28
       },
@@ -560,8 +560,8 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 8,
-        "x": 8,
+        "w": 6,
+        "x": 12,
         "y": 28
       },
       "targets": [
@@ -610,8 +610,8 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 8,
-        "x": 16,
+        "w": 6,
+        "x": 18,
         "y": 28
       },
       "targets": [
@@ -756,6 +756,56 @@
         "tooltip": {
           "mode": "multi"
         }
+      }
+    },
+    {
+      "id": 26,
+      "type": "stat",
+      "title": "Monthly cost",
+      "description": "Billed storage at Backblaze's pay-as-you-go rate of US$6.95 per TB a month, less the free 10 GB. The rate is hard-coded here: check backblaze.com/cloud-storage/pricing if it looks off.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 6,
+        "y": 28
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "clamp_min(max(offsite_b2_billed_bytes) / 1e9 - 10, 0) * 0.00695",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
       }
     }
   ],
