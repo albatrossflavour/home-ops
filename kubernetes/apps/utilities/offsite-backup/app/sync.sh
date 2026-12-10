@@ -46,4 +46,30 @@ copy_bucket nasminio:terraform offsitecrypt:k3sminio/terraform
 # regrown), and both MinIOs' volsync buckets (volsync goes to B2 itself).
 
 echo "== $(date -u +%FT%TZ) done, failed=$failed"
+
+# Bucket usage for the Offsite backups board. B2's S3 API has no size call, so
+# this lists the bucket (about 55k objects, 30s). Failure here never fails the job.
+size_of() {
+  rclone size "$@" --fast-list --json 2>/dev/null |
+    sed -n 's/.*"count":\([0-9]*\),"bytes":\([0-9]*\).*/\1 \2/p'
+}
+metrics=/tmp/b2-metrics.txt
+: > "$metrics"
+for prefix in $(rclone lsf offsite: --dirs-only 2>/dev/null | tr -d /); do
+  # shellcheck disable=SC2046 # splitting "count bytes" is the point
+  set -- $(size_of "offsite:$prefix")
+  [ $# -eq 2 ] || continue
+  echo "offsite_b2_objects{prefix=\"$prefix\"} $1" >> "$metrics"
+  echo "offsite_b2_bytes{prefix=\"$prefix\"} $2" >> "$metrics"
+done
+# Old versions held by the 30-day lifecycle rule are billed too.
+# shellcheck disable=SC2046
+set -- $(size_of offsite: --s3-versions)
+[ $# -eq 2 ] && echo "offsite_b2_billed_bytes $2" >> "$metrics"
+echo "offsite_b2_size_timestamp_seconds $(date +%s)" >> "$metrics"
+wget -q -O- --post-file="$metrics" \
+  http://cert-expiry-pushgateway.kube-system.svc.cluster.local:9091/metrics/job/offsite-backup >/dev/null ||
+  echo "!! pushing B2 sizes failed"
+cat "$metrics"
+
 exit "$failed"

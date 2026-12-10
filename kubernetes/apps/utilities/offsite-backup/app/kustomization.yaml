@@ -6,6 +6,7 @@ resources:
   - ./externalsecret.yaml
   - ./cronjob.yaml
   - ./prometheusrule.yaml
+  - ./networkpolicy.yaml
 configMapGenerator:
   - name: offsite-backup-script
     files:
