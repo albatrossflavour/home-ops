@@ -520,6 +520,6 @@ spec:
           requests:
             cpu: 10m
             memory: 32Mi
+          # No CPU limit: the five-minute burst of curl and jq forks throttles and trips CPUThrottlingHigh.
           limits:
-            cpu: 100m
             memory: 64Mi
