@@ -52,3 +52,13 @@ spec:
                   number: 8080
             path: /
             pathType: Prefix
+    - host: seamstress.lab.albatrossflavour.com
+      http:
+        paths:
+          - backend:
+              service:
+                name: nginx-reverse-proxy
+                port:
+                  number: 8080
+            path: /
+            pathType: Prefix

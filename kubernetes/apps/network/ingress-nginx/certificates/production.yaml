@@ -21,6 +21,7 @@ spec:
     - cd4pe-backend.lab.albatrossflavour.com
     - scm.lab.albatrossflavour.com
     - dashboard.lab.albatrossflavour.com
+    - seamstress.lab.albatrossflavour.com
     - pdlf.net
     - shit-of-theseus.com
     - grafana.shit-of-theseus.com
