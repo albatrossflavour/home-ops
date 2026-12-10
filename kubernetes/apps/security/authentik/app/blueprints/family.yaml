@@ -115,6 +115,7 @@ entries:
       group: Family
       provider: !KeyOf immich-provider
       meta_launch_url: https://immich.albatrossflavour.com/
+      meta_icon: https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/immich.svg
       meta_description: Family photos
       policy_engine_mode: any
   - model: authentik_policies.policybinding
@@ -166,6 +167,7 @@ entries:
       group: Family
       provider: !KeyOf paperless-provider
       meta_launch_url: https://paperless.albatrossflavour.com/
+      meta_icon: https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/paperless-ngx.svg
       meta_description: Family documents
       policy_engine_mode: any
   - model: authentik_policies.policybinding
@@ -208,6 +210,7 @@ entries:
       group: Family
       provider: !KeyOf resume-provider
       meta_launch_url: https://resume.albatrossflavour.com/
+      meta_icon: fa://fa-file-alt
       meta_description: Resumes and cover letters
       policy_engine_mode: any
   - model: authentik_policies.policybinding

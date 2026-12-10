@@ -17,6 +17,122 @@ entries:
       name: email-account-confirmation
     attrs:
       activate_user_on_success: false
+  # Otherwise a pending sign-up activates itself by resetting its password.
+  - model: authentik_stages_email.emailstage
+    identifiers:
+      name: recovery email
+    attrs:
+      activate_user_on_success: false
+  # Perforce sign-ups are lab users, so they join Puppet Viewer on creation.
+  # They still wait for approval. Must return True or the write stage is skipped.
+  - model: authentik_policies_expression.expressionpolicy
+    id: perforce-groups-policy
+    identifiers:
+      name: enrolment-perforce-groups
+    attrs:
+      expression: |
+        from authentik.core.models import Group
+        email = request.context.get("prompt_data", {}).get("email", "")
+        if email.lower().endswith("@perforce.com"):
+            request.context["flow_plan"].context["groups"] = [Group.objects.get(name="Puppet Viewer")]
+        return True
+  # Declared only so KeyOf can give the binding's policy pk, which Find doesn't.
+  - model: authentik_flows.flowstagebinding
+    id: write-binding
+    identifiers:
+      target: !Find [authentik_flows.flow, [slug, enrolment]]
+      stage: !Find [authentik_stages_user_write.userwritestage, [name, default-source-enrollment-write]]
+    attrs:
+      order: 20
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf write-binding
+      policy: !KeyOf perforce-groups-policy
+    attrs:
+      order: 0
+  # Shown after the confirmation link, so the user isn't left trying to log in.
+  - model: authentik_stages_prompt.prompt
+    id: pending-notice
+    identifiers:
+      name: enrolment-pending-approval-notice
+    attrs:
+      field_key: pending_approval
+      label: Pending approval
+      type: alert_info
+      required: false
+      placeholder: Thanks, your email is confirmed. Your account now needs approval before you can sign in. Tony has been notified.
+      order: 0
+  - model: authentik_stages_prompt.promptstage
+    id: pending-stage
+    identifiers:
+      name: enrolment-pending-approval
+    attrs:
+      fields:
+        - !KeyOf pending-notice
+  - model: authentik_flows.flowstagebinding
+    id: pending-binding
+    identifiers:
+      target: !Find [authentik_flows.flow, [slug, enrolment]]
+      stage: !KeyOf pending-stage
+    attrs:
+      order: 40
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  # A confirmed Perforce address is proof enough, so those skip approval: they
+  # get an activating confirmation email, and everyone else gets the one above.
+  - model: authentik_policies_expression.expressionpolicy
+    id: perforce-signup-policy
+    identifiers:
+      name: enrolment-is-perforce
+    attrs:
+      expression: |
+        return request.context.get("prompt_data", {}).get("email", "").lower().endswith("@perforce.com")
+  - model: authentik_stages_email.emailstage
+    id: perforce-confirmation
+    identifiers:
+      name: email-account-confirmation-perforce
+    attrs:
+      use_global_settings: true
+      activate_user_on_success: true
+      subject: Account Confirmation
+      template: email/account_confirmation.html
+      token_expiry: minutes=30
+  - model: authentik_flows.flowstagebinding
+    id: perforce-confirmation-binding
+    identifiers:
+      target: !Find [authentik_flows.flow, [slug, enrolment]]
+      stage: !KeyOf perforce-confirmation
+    attrs:
+      order: 30
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_flows.flowstagebinding
+    id: confirmation-binding
+    identifiers:
+      target: !Find [authentik_flows.flow, [slug, enrolment]]
+      stage: !Find [authentik_stages_email.emailstage, [name, email-account-confirmation]]
+    attrs:
+      order: 30
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf perforce-confirmation-binding
+      policy: !KeyOf perforce-signup-policy
+    attrs:
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf confirmation-binding
+      policy: !KeyOf perforce-signup-policy
+    attrs:
+      order: 0
+      negate: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf pending-binding
+      policy: !KeyOf perforce-signup-policy
+    attrs:
+      order: 0
+      negate: true
   # Matches a new user and stores a link to their page on the event, which the
   # notification copies into its button. authentik doesn't link these itself.
   # The rule runs its policies before the email task loads the event, so the
@@ -37,6 +153,9 @@ entries:
         # this guard each re-run saved and notified again: 22 emails for one
         # sign-up on 2026-12-01.
         if event.context.get("hyperlink"):
+            return False
+        from authentik.core.models import User
+        if User.objects.get(pk=model["pk"]).email.lower().endswith("@perforce.com"):
             return False
         event.context["hyperlink"] = f"https://id.albatrossflavour.com/if/admin/#/identity/users/{model['pk']}"
         event.context["hyperlink_label"] = "Open the user to activate"
