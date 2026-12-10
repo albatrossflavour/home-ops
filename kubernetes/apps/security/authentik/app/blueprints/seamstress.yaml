@@ -37,6 +37,7 @@ entries:
       slug: seamstress
     attrs:
       name: Seamstress
+      group: Puppet
       provider: !KeyOf provider
       meta_launch_url: https://seamstress.lab.albatrossflavour.com/
       meta_icon: fa://fa-book
