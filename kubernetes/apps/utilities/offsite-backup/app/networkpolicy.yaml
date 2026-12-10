@@ -1,0 +1,21 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/cilium/cilium/main/pkg/k8s/apis/cilium.io/client/crds/v2/CiliumNetworkPolicy.json
+# sync.sh pushes the B2 bucket sizes to the pushgateway. B2 and NAS MinIO
+# egress come from the namespace-wide utilities policies.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: offsite-backup
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: offsite-backup
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            app: cert-expiry-pushgateway
+      toPorts:
+        - ports:
+            - port: "9091"
+              protocol: TCP
