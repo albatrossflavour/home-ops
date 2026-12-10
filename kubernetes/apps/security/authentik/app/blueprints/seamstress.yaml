@@ -39,6 +39,7 @@ entries:
       name: Seamstress
       provider: !KeyOf provider
       meta_launch_url: https://seamstress.lab.albatrossflavour.com/
+      meta_icon: fa://fa-book
       meta_description: Puppet module reference for the lab's environments
       policy_engine_mode: any
   - model: authentik_policies.policybinding

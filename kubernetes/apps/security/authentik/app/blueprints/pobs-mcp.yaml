@@ -4,9 +4,9 @@
 # client, since Claude Code signs in from a laptop and holds no secret, with
 # Claude Code's fixed callback port. pobs-mcp takes the PE login from
 # preferred_username, which matches PE's logins because PE signs in through
-# the puppet blueprint's SAML provider. authentik Admins and Puppet Viewer may
-# sign in; PE RBAC then decides who may use it (infrastructure_assistant:use),
-# so a Puppet Viewer gets in here and is refused there.
+# the puppet blueprint's SAML provider. Only authentik Admins may sign in, and
+# PE RBAC then decides who may use it (infrastructure_assistant:use). Neither
+# app is a browser app, so both are hidden from the user library.
 version: 1
 metadata:
   name: pobs-mcp
@@ -44,6 +44,7 @@ entries:
       group: Puppet
       provider: !KeyOf provider
       meta_description: Claude Code's sign-in to pobs-mcp on mcp.lab (observability R1300 trial)
+      meta_launch_url: blank://blank
       policy_engine_mode: any
   - model: authentik_policies.policybinding
     identifiers:
@@ -52,11 +53,10 @@ entries:
     attrs:
       order: 0
   - model: authentik_policies.policybinding
+    state: absent
     identifiers:
       target: !KeyOf app
       group: !Find [authentik_core.group, [name, Puppet Viewer]]
-    attrs:
-      order: 1
   # PAG and Gatus, which can't sign in through a browser, get tokens through
   # this confidential client with the client-credentials grant. authentik
   # issues them as its own service account for the provider, and a PE user of
@@ -92,4 +92,5 @@ entries:
       group: Puppet
       provider: !KeyOf machines-provider
       meta_description: PAG's and Gatus's tokens for pobs-mcp on mcp.lab (observability R1300 trial)
+      meta_launch_url: blank://blank
       policy_engine_mode: any
