@@ -1,0 +1,15 @@
+# Garage on Luggage, outside the cluster so backups don't depend on it. Secrets come from .env (deploy.sh writes it from 1Password).
+name: garage
+services:
+  garage:
+    image: dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013
+    container_name: garage
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "3900:3900" # S3
+      - "3903:3903" # admin and metrics
+    volumes:
+      - ./garage.toml:/etc/garage.toml:ro
+      - /volume1/garage/meta:/var/lib/garage/meta
+      - /volume1/garage/data:/var/lib/garage/data
