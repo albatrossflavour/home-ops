@@ -9,6 +9,6 @@ spec:
   interval: 12h
   url: oci://ghcr.io/victoriametrics/helm-charts/victoria-logs-single
   ref:
-    tag: 0.13.14
+    tag: 0.13.15
   layerSelector:
     mediaType: "application/vnd.cncf.helm.chart.content.v1.tar+gzip"
