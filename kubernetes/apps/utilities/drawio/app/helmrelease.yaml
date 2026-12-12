@@ -28,7 +28,7 @@ spec:
           app:
             image:
               repository: jgraph/drawio
-              tag: "latest@sha256:4e5ef86843f354c343e3c99011febe28bbced66cc0003d5fd7ab3827063bb591"
+              tag: "latest@sha256:5a022a7a46622e2affee26a7c3128b91dd380cd8b1b5934a94e3195f590a18ba"
             env:
               TZ: Australia/Sydney
             probes:
