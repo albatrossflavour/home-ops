@@ -22,4 +22,6 @@ resources:
   - ./syncthing/ks.yaml
   - ./files/ks.yaml
   - ./toodlepip-website/ks.yaml
+  - ./donetick/ks.yaml
+  - ./homebox/ks.yaml
   # - ./nextcloud/ks.yaml
