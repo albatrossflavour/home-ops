@@ -51,6 +51,8 @@ spec:
               DT_SINGLE_CIRCLE_INSTANCE: "true"
               # authentik is the only way in. If it is down, suspend the HelmRelease and set this false.
               DT_DISABLE_PASSWORD_AUTH: "true" # pragma: allowlist secret
+              # Built-in MCP server at /mcp, authenticated by a Donetick API token.
+              DT_MCP_ENABLED: "true"
               # Provider in authentik's blueprints/family.yaml.
               DT_OAUTH2_NAME: authentik
               DT_OAUTH2_CLIENT_ID: donetick
