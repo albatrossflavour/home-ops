@@ -72,4 +72,14 @@ class PaperlessClient:
         return {o[key]: o["id"] for o in self._all(f"{kind}/", {"page_size": 500})}
 
     def create_correspondent(self, name):
-        return self._call("POST", "correspondents/", body={"name": name, "matching_algorithm": 0})["id"]
+        return self._call("POST", "correspondents/", body={"name": name, "matching_algorithm": 0, "owner": None})["id"]
+
+    def unown(self, kind):
+        """Clear the owner on any `kind` object that has one; an owned tag is hidden from every non-superuser."""
+        owned = [o["id"] for o in self._all(f"{kind}/", {"page_size": 500, "full_perms": "true"}) if o.get("owner") is not None]
+        none = {"users": [], "groups": []}
+        for i in range(0, len(owned), 200):
+            self._call("POST", "bulk_edit_objects/", body={
+                "objects": owned[i:i + 200], "object_type": kind, "operation": "set_permissions",
+                "owner": None, "permissions": {"view": none, "change": none}, "merge": False})
+        return len(owned)
