@@ -158,9 +158,26 @@ def _fatal(e):
     return isinstance(e, (StopRun, urllib.error.URLError, OSError))
 
 
+UNOWNED_KINDS = ("tags", "correspondents", "document_types", "storage_paths", "custom_fields")
+
+
+def unown_shared(client):
+    # Whoever creates a tag or correspondent becomes its owner, which hides it from the kids and mcp-readonly
+    for kind in UNOWNED_KINDS:
+        try:
+            n = client.unown(kind)
+        except (urllib.error.URLError, OSError) as e:
+            log(f"couldn't clear owners on {kind}: {e}")
+            continue
+        if n:
+            log(f"cleared the owner on {n} {kind}")
+
+
 def run(client, judge_fn, state, env, now, send_fn):
     dry = bool(env.get("DRY_RUN"))
-    names = {k: client.lookup(k) for k in ("tags", "document_types", "correspondents", "users")}
+    if not dry:
+        unown_shared(client)
+    names ={k: client.lookup(k) for k in ("tags", "document_types", "correspondents", "users")}
     tags = names["tags"]
     ctx = {
         "names": names, "rules": env["RULES"], "now": now, "today": now.date(), "log_path": env["CHANGES_LOG"],

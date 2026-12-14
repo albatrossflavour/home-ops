@@ -20,7 +20,7 @@ class FakeClient:
         self.docs = {i: {"id": i, "title": f"Doc {i}", "tags": [5, 6], "document_type": 11, "correspondent": 20,
                          "owner": 9, "created": "2026-10-01", "content": content, "custom_fields": [],
                          "modified": f"2026-10-28T00:{i:02d}:00+11:00"} for i in range(1, n + 1)}
-        self.patches, self.notes_added, self.hist, self.since = [], [], {}, []
+        self.patches, self.notes_added, self.hist, self.since, self.unowned = [], [], {}, [], []
 
     def lookup(self, kind):
         return {"tags": TAGS, "document_types": {"Form": 10, "Manual": 11}, "correspondents": {"1Password": 20},
@@ -52,6 +52,10 @@ class FakeClient:
 
     def create_correspondent(self, name):
         return 99
+
+    def unown(self, kind):
+        self.unowned.append(kind)
+        return 0
 
     def tagged(self, tag_id):
         return [dict(d) for d in self.docs.values() if tag_id in d["tags"]]
@@ -94,6 +98,14 @@ class RunTest(unittest.TestCase):
         now = datetime.datetime(2026, 10, 29, hour, 5, tzinfo=SYD)
         return run(client, judge, self.state, dict(self.env, **env), now,
                    lambda html, subject: self.sent.append((subject, html)))
+
+    def test_owners_cleared_each_run_but_not_in_dry_run(self):
+        client = FakeClient(1)
+        self.go(client, Judge())
+        self.assertEqual(client.unowned, ["tags", "correspondents", "document_types", "storage_paths", "custom_fields"])
+        dry = FakeClient(1)
+        self.go(dry, Judge(), DRY_RUN="1")
+        self.assertEqual(dry.unowned, [])
 
     def test_cap_and_oldest_first(self):
         client = FakeClient(25)
