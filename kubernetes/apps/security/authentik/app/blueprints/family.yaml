@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
-# Family sign-in for immich, Paperless, and Reactive Resume. This authentik is shared with work
+# Family sign-in for immich, Paperless, Reactive Resume, Donetick, and Homebox. This authentik is shared with work
 # contacts for the Puppet lab, so the family apps are bound to the Family group
 # alone: nobody in "authentik Users" can see or reach them.
 #
@@ -216,6 +216,94 @@ entries:
   - model: authentik_policies.policybinding
     identifiers:
       target: !KeyOf resume-app
+      group: !KeyOf family
+    attrs:
+      order: 0
+
+  # Donetick. The browser sends the code to Donetick's backend, which redeems it
+  # with the secret, so confidential works for the web and the Android app alike.
+  # The secret is in 1Password "donetick oidc client".
+  - model: authentik_providers_oauth2.oauth2provider
+    id: donetick-provider
+    identifiers:
+      name: donetick
+    attrs:
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      client_type: confidential
+      grant_types:
+        - authorization_code
+        - refresh_token
+      client_id: donetick
+      client_secret: !Env DONETICK_OIDC_CLIENT_SECRET
+      redirect_uris:
+        - matching_mode: strict
+          url: https://donetick.albatrossflavour.com/auth/oauth2
+        # The Android app.
+        - matching_mode: strict
+          url: donetick://auth/oauth2
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, openid]]
+        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, email]]
+        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, profile]]
+  - model: authentik_core.application
+    id: donetick-app
+    identifiers:
+      slug: donetick
+    attrs:
+      name: Donetick
+      group: Family
+      provider: !KeyOf donetick-provider
+      meta_launch_url: https://donetick.albatrossflavour.com/
+      meta_icon: https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/donetick.svg
+      meta_description: Household chores
+      policy_engine_mode: any
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf donetick-app
+      group: !KeyOf family
+    attrs:
+      order: 0
+
+  # Homebox. It creates an account on first SSO sign-in and also checks the
+  # groups claim for Family itself. The secret is in 1Password "homebox oidc client".
+  - model: authentik_providers_oauth2.oauth2provider
+    id: homebox-provider
+    identifiers:
+      name: homebox
+    attrs:
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      client_type: confidential
+      grant_types:
+        - authorization_code
+        - refresh_token
+      client_id: homebox
+      client_secret: !Env HOMEBOX_OIDC_CLIENT_SECRET
+      redirect_uris:
+        - matching_mode: strict
+          url: https://homebox.albatrossflavour.com/api/v1/users/login/oidc/callback
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, openid]]
+        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, email]]
+        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, profile]]
+  - model: authentik_core.application
+    id: homebox-app
+    identifiers:
+      slug: homebox
+    attrs:
+      name: Homebox
+      group: Family
+      provider: !KeyOf homebox-provider
+      meta_launch_url: https://homebox.albatrossflavour.com/
+      meta_icon: https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/homebox.svg
+      meta_description: Home inventory
+      policy_engine_mode: any
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf homebox-app
       group: !KeyOf family
     attrs:
       order: 0

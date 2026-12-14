@@ -1,0 +1,121 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: homebox
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 3.7.3
+      interval: 30m
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    defaultPodOptions:
+      # Matches the volsync mover, so backups can read the database and attachments.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 568
+        runAsGroup: 568
+        fsGroup: 568
+        fsGroupChangePolicy: OnRootMismatch
+    controllers:
+      homebox:
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/sysadminsmedia/homebox
+              tag: "0.27.1-rootless@sha256:6bb4472e91d3084d292ce654772e26df765d01aa0d38aa7077a7bb07b7d44ac7"
+            env:
+              TZ: Australia/Sydney
+              HBOX_WEB_MAX_UPLOAD_SIZE: "50"
+              HBOX_OPTIONS_HOSTNAME: homebox.${SECRET_DOMAIN}
+              HBOX_OPTIONS_TRUST_PROXY: "true"
+              # Public via the tunnel, so authentik is the only way in. SSO sign-ups don't need
+              # registration on. If authentik is down, suspend the HelmRelease and allow local login.
+              HBOX_OPTIONS_ALLOW_REGISTRATION: "false"
+              HBOX_OPTIONS_ALLOW_LOCAL_LOGIN: "false"
+              # Provider in authentik's blueprints/family.yaml.
+              HBOX_OIDC_ENABLED: "true"
+              HBOX_OIDC_ISSUER_URL: https://id.${SECRET_DOMAIN}/application/o/homebox/
+              HBOX_OIDC_CLIENT_ID: homebox
+              HBOX_OIDC_ALLOWED_GROUPS: Family
+              HBOX_OIDC_AUTO_REDIRECT: "true"
+              HBOX_OIDC_BUTTON_TEXT: Sign in with authentik
+            envFrom:
+              - secretRef:
+                  name: homebox-secret
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/status
+                    port: &port 7745
+              readiness: *probe
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/status
+                    port: *port
+                  failureThreshold: 30
+                  periodSeconds: 5
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
+    service:
+      app:
+        controller: homebox
+        ports:
+          http:
+            port: *port
+    ingress:
+      app:
+        className: external
+        annotations:
+          external-dns.alpha.kubernetes.io/target: external.${SECRET_DOMAIN}
+          nginx.ingress.kubernetes.io/proxy-body-size: 50m
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/group: Utilities
+          gethomepage.dev/name: Homebox
+          gethomepage.dev/icon: homebox.png
+          gethomepage.dev/description: Home inventory
+        hosts:
+          - host: homebox.${SECRET_DOMAIN}
+            paths:
+              - path: /
+                pathType: Prefix
+                service:
+                  identifier: app
+                  port: http
+    persistence:
+      data:
+        existingClaim: homebox
+        globalMounts:
+          - path: /data
