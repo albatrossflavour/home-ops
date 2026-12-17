@@ -24,4 +24,5 @@ resources:
   - ./toodlepip-website/ks.yaml
   - ./donetick/ks.yaml
   - ./homebox/ks.yaml
+  - ./homelable/ks.yaml
   # - ./nextcloud/ks.yaml

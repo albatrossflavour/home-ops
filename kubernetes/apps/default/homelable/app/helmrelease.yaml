@@ -1,0 +1,154 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: homelable
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 3.7.3
+      interval: 30m
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    controllers:
+      backend:
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          # On the node's network so scans see MAC addresses, which a pod IP never does.
+          # The API is therefore also reachable on the node's port 8000.
+          hostNetwork: true
+          dnsPolicy: ClusterFirstWithHostNet
+          # Group matches the volsync mover, so backups can read what root writes.
+          securityContext:
+            fsGroup: 568
+            fsGroupChangePolicy: OnRootMismatch
+        containers:
+          app:
+            image:
+              repository: ghcr.io/pouzor/homelable-backend
+              tag: "3.8.0@sha256:f4f8b8061af27084c793803614e0009f3440fbbf7cc12033438868a86452d60a"
+            env:
+              TZ: Australia/Sydney
+              SQLITE_PATH: /app/data/homelab.db
+              CORS_ORIGINS: '["https://homelable.${SECRET_DOMAIN}"]'
+              # Defaults only, the scan dialog can add ranges.
+              SCANNER_RANGES: '["192.168.8.0/24","192.168.1.0/24"]'
+              # Gatus owns monitoring.
+              STATUS_CHECKER_ENABLED: "false"
+              # Provider in authentik's blueprints/homelable.yaml. The app has no roles of
+              # its own, so who gets in is decided by the policy binding there.
+              AUTH_MODE: oidc
+              OIDC_DISCOVERY_URL: https://id.${SECRET_DOMAIN}/application/o/homelable/.well-known/openid-configuration
+              OIDC_CLIENT_ID: homelable
+              OIDC_REDIRECT_URI: https://homelable.${SECRET_DOMAIN}/api/v1/auth/oidc/callback
+            envFrom:
+              - secretRef:
+                  name: homelable-secret
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health
+                    port: &apiPort 8000
+              readiness: *probe
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health
+                    port: *apiPort
+                  failureThreshold: 30
+                  periodSeconds: 5
+            # Runs as root because nmap only does SYN scans and MAC lookups with raw sockets.
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                add: ["NET_RAW"]
+            resources:
+              requests:
+                cpu: 20m
+                memory: 256Mi
+              limits:
+                memory: 1Gi
+      frontend:
+        containers:
+          app:
+            image:
+              repository: ghcr.io/pouzor/homelable-frontend
+              tag: "3.8.0@sha256:629a18054f13b54e9c6dfbab059aca27bbf4bcc083a8366d43706d59aa5c6520"
+            env:
+              TZ: Australia/Sydney
+              BACKEND_UPSTREAM: homelable-backend.default.svc.cluster.local:8000
+            probes:
+              liveness: &webProbe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /
+                    port: &webPort 80
+              readiness: *webProbe
+            securityContext:
+              allowPrivilegeEscalation: false
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+    service:
+      backend:
+        controller: backend
+        ports:
+          http:
+            port: *apiPort
+      frontend:
+        controller: frontend
+        ports:
+          http:
+            port: *webPort
+    ingress:
+      app:
+        className: internal
+        annotations:
+          external-dns.alpha.kubernetes.io/target: internal.${SECRET_DOMAIN}
+          nginx.ingress.kubernetes.io/proxy-body-size: 50m
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/group: Utilities
+          gethomepage.dev/name: Homelable
+          gethomepage.dev/icon: homelable.png
+          gethomepage.dev/description: Network map of the lab
+        hosts:
+          - host: homelable.${SECRET_DOMAIN}
+            paths:
+              - path: /
+                pathType: Prefix
+                service:
+                  identifier: frontend
+                  port: http
+    persistence:
+      data:
+        existingClaim: homelable
+        advancedMounts:
+          backend:
+            app:
+              - path: /app/data
