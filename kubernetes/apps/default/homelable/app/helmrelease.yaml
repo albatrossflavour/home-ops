@@ -57,6 +57,11 @@ spec:
               OIDC_DISCOVERY_URL: https://id.${SECRET_DOMAIN}/application/o/homelable/.well-known/openid-configuration
               OIDC_CLIENT_ID: homelable
               OIDC_REDIRECT_URI: https://homelable.${SECRET_DOMAIN}/api/v1/auth/oidc/callback
+              # These only make the imports available. Each auto-sync stays off until it is
+              # switched on in Settings.
+              ZIGBEE_MQTT_HOST: emqx-listeners.database.svc.cluster.local
+              ZIGBEE_BASE_TOPIC: zigbee2mqtt
+              UNIFI_HOST: 192.168.1.1
             envFrom:
               - secretRef:
                   name: homelable-secret
