@@ -123,6 +123,42 @@ spec:
                 memory: 32Mi
               limits:
                 memory: 128Mi
+      mcp:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/pouzor/homelable-mcp
+              tag: "3.8.0@sha256:995aa4bdf0c1f28a651cf4f025cb26bb325df70c06d5066f998dafdc522a5a1c"
+            env:
+              TZ: Australia/Sydney
+              BACKEND_URL: http://homelable-backend.default.svc.cluster.local:8000
+            envFrom:
+              - secretRef:
+                  name: homelable-mcp-secret
+            probes:
+              liveness: &mcpProbe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: &mcpPort 8001
+              readiness: *mcpProbe
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 568
+              runAsGroup: 568
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
     service:
       backend:
         controller: backend
@@ -134,6 +170,11 @@ spec:
         ports:
           http:
             port: *webPort
+      mcp:
+        controller: mcp
+        ports:
+          http:
+            port: *mcpPort
     ingress:
       app:
         className: internal
@@ -152,6 +193,14 @@ spec:
                 pathType: Prefix
                 service:
                   identifier: frontend
+                  port: http
+          # MCP endpoint at /mcp, which wants an X-API-Key header.
+          - host: homelable-mcp.${SECRET_DOMAIN}
+            paths:
+              - path: /
+                pathType: Prefix
+                service:
+                  identifier: mcp
                   port: http
     persistence:
       data:
