@@ -62,6 +62,9 @@ spec:
               ZIGBEE_MQTT_HOST: emqx-listeners.database.svc.cluster.local
               ZIGBEE_BASE_TOPIC: zigbee2mqtt
               UNIFI_HOST: 192.168.1.1
+              # One node answers for the whole discworld cluster.
+              PROXMOX_HOST: ankh.lab.${SECRET_DOMAIN}
+              PROXMOX_TOKEN_ID: homelable@pve!homelable
             envFrom:
               - secretRef:
                   name: homelable-secret
