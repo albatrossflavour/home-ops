@@ -134,6 +134,9 @@ spec:
             env:
               TZ: Australia/Sydney
               BACKEND_URL: http://homelable-backend.default.svc.cluster.local:8000
+              # Trust the ingress's X-Forwarded-Proto, or the /mcp to /mcp/ redirect points at
+              # http and a client resends its key in the clear.
+              FORWARDED_ALLOW_IPS: "*"
             envFrom:
               - secretRef:
                   name: homelable-mcp-secret
