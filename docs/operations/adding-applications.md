@@ -309,7 +309,7 @@ resources:
   - ./pvc.yaml
   - ./helmrelease.yaml
   - ./externalsecret.yaml
-  - ../../../../templates/gatus/guarded    # Health monitoring with authentication
+  - ../../../../templates/gatus/guarded    # Health monitoring (gatus/external for public apps)
   - ../../../../templates/volsync         # Backup and replication
 generatorOptions:
   disableNameSuffixHash: true
@@ -317,7 +317,8 @@ generatorOptions:
 
 **Template Explanations:**
 
-- **`gatus/guarded`**: Adds health monitoring with authentication requirements
+- **`gatus/guarded`**: For internal ingresses. Alerts if the hostname starts resolving on public DNS
+- **`gatus/external`**: For external ingresses, used in place of `guarded`. Checks the public URL returns 200. Set `GATUS_SUBDOMAIN` or `GATUS_HOST` in ks.yaml if the hostname is not `${APP}.${SECRET_DOMAIN}`
 - **`volsync`**: Provides backup and replication using the `VOLSYNC_CLAIM` specified in ks.yaml
 
 ### Step 7: Add Secrets to 1Password
