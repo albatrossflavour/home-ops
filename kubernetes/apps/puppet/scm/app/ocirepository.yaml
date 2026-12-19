@@ -8,7 +8,7 @@ spec:
   interval: 12h
   url: oci://ghcr.io/albatrossflavour/charts/scm
   ref:
-    tag: 0.3.0
-    digest: sha256:ce6ba4b9fb764707a92ee7d0b02bbb5d1c2d5d05388e8b1f3dd36ef246e7bcf6
+    tag: 0.4.0
+    digest: sha256:2219d3671fa084d47cb65ff669c661e4818aa7b6ee6b5767c825d841dcc3376a
   layerSelector:
     mediaType: "application/vnd.cncf.helm.chart.content.v1.tar+gzip"
