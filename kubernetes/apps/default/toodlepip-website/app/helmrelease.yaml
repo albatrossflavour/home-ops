@@ -44,7 +44,7 @@ spec:
           contact-api:
             image:
               repository: ghcr.io/albatrossflavour/toodlepip-contact-api
-              tag: "latest@sha256:3b3f362b11222b6c5e052e9f9746c93f079c731aabfd373a77ec038011b59645"
+              tag: "latest@sha256:98102652f1f99be7582d21f89336d6534dbf666a85805c1d8cdf740cfdc8e3a7"
               pullPolicy: Always
             env:
               PORT: "3000"
