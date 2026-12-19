@@ -8,7 +8,7 @@ spec:
   interval: 12h
   url: oci://ghcr.io/albatrossflavour/charts/cd4pe
   ref:
-    tag: 0.5.0
-    digest: sha256:b19cc5ae780d04ba918ffeb137c4ff0d0e4baa5f9c801dc727f53cd58689c729
+    tag: 0.5.1
+    digest: sha256:ccc5664d86e9de6d2687fe0866048bbeda2cb9894fa173a709154c09695e5a2f
   layerSelector:
     mediaType: "application/vnd.cncf.helm.chart.content.v1.tar+gzip"
