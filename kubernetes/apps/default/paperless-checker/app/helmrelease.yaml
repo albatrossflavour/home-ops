@@ -24,7 +24,8 @@ spec:
       retries: 3
   values:
     controllers:
-      *app:
+      # The space matters: Renovate's YAML parser reads *app: as an alias called "app:" and skips the file.
+      *app :
         type: cronjob
         cronjob:
           schedule: "5 * * * *"
