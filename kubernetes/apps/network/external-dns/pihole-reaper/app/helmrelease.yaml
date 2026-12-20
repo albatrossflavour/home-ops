@@ -23,7 +23,8 @@ spec:
       retries: 3
   values:
     controllers:
-      *app:
+      # The space matters: Renovate's YAML parser reads *app: as an alias called "app:" and skips the file.
+      *app :
         type: cronjob
         cronjob:
           # external-dns syncs every minute. Running as often keeps the window in which an
@@ -37,7 +38,7 @@ spec:
           app:
             image:
               repository: python
-              tag: 3.12-alpine
+              tag: "3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc"
             command: ["python3", "/app/pihole-reaper.py"]
             env:
               TZ: "Australia/Sydney"

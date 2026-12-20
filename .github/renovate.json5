@@ -56,6 +56,9 @@
       '/(^|/)kubernetes/.+\\.ya?ml(?:\\.j2)?$/',
     ],
   },
+  'pre-commit': {
+    enabled: true,
+  },
   kustomize: {
     managerFilePatterns: [
       '/(^|/)kustomization\\.ya?ml(?:\\.j2)?$/',
@@ -116,18 +119,26 @@
     },
     {
       description: [
-        'Auto merge Github Actions',
+        'Auto merge Github Actions once the required checks pass. The checks only run on pull requests, so this has to be a PR automerge.',
       ],
       matchManagers: [
         'github-actions',
       ],
       automerge: true,
-      automergeType: 'branch',
-      ignoreTests: true,
+      automergeType: 'pr',
       matchUpdateTypes: [
         'minor',
         'patch',
       ],
+    },
+    {
+      description: [
+        'One PR for all the pre-commit hooks, they only run locally.',
+      ],
+      matchManagers: [
+        'pre-commit',
+      ],
+      groupName: 'pre-commit hooks',
     },
     {
       description: [
@@ -293,6 +304,42 @@
       semanticCommitScope: 'helm',
     },
     {
+      description: [
+        'Charts in OCI registries are looked up as docker, so without the next two rules they are titled and labelled as container images. They have to stay below the docker rules.',
+      ],
+      matchManagers: [
+        'flux',
+        'helmfile',
+      ],
+      matchDatasources: [
+        'docker',
+      ],
+      matchPackageNames: [
+        '!/fluxcd/',
+      ],
+      commitMessageTopic: 'chart {{depName}}',
+      semanticCommitScope: 'helm',
+      addLabels: [
+        'renovate/helm',
+      ],
+    },
+    {
+      matchManagers: [
+        'flux',
+        'helmfile',
+      ],
+      matchDatasources: [
+        'docker',
+      ],
+      matchPackageNames: [
+        '!/fluxcd/',
+      ],
+      matchUpdateTypes: [
+        'major',
+      ],
+      commitMessagePrefix: 'feat(helm)!: ',
+    },
+    {
       matchDatasources: [
         'github-releases',
         'github-tags',
@@ -378,6 +425,10 @@
       ],
     },
     {
+      matchManagers: [
+        '!flux',
+        '!helmfile',
+      ],
       matchDatasources: [
         'docker',
       ],
@@ -419,6 +470,7 @@
       ],
       managerFilePatterns: [
         '/(^|/)kubernetes/.+\\.ya?ml(?:\\.j2)?$/',
+        '/^\\.github/workflows/.+\\.ya?ml$/',
       ],
       matchStrings: [
         'datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)( repository=(?<registryUrl>\\S+))?\\n.+: (&\\S+\\s)?(?<currentValue>\\S+)',
@@ -437,6 +489,20 @@
         'imageName:\\s*(?<depName>[^:\\s]+):(?<currentValue>[^\\s@]+)(@(?<currentDigest>sha256:[a-fA-F0-9]+))?',
       ],
       datasourceTemplate: 'docker',
+    },
+    {
+      customType: 'regex',
+      description: [
+        'Images whose chart takes the digest in a separate sha: field. The marker comment carries the full digest so Renovate can compare it, and all three lines are rewritten together.',
+      ],
+      managerFilePatterns: [
+        '/(^|/)kubernetes/.+\\.ya?ml$/',
+      ],
+      matchStrings: [
+        '# renovate-image-sha: (?<depName>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})\\n(?<indentation>\\s+)tag: (?<currentValue>\\S+)\\n\\s+sha: [a-f0-9]{64}',
+      ],
+      datasourceTemplate: 'docker',
+      autoReplaceStringTemplate: "# renovate-image-sha: {{{depName}}}@{{{newDigest}}}\n{{{indentation}}}tag: {{{newValue}}}\n{{{indentation}}}sha: {{{replace 'sha256:' '' newDigest}}}",
     },
   ],
 }
