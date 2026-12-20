@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
+# The default (seconds=0) ends a session after a day idle, while apps stay
+# signed in for 30 days, so new app sign-ins found no session to reuse.
+version: 1
+metadata:
+  name: session
+entries:
+  - model: authentik_stages_user_login.userloginstage
+    identifiers:
+      name: default-authentication-login
+    attrs:
+      # Matches the providers' 30-day refresh tokens.
+      session_duration: days=30
