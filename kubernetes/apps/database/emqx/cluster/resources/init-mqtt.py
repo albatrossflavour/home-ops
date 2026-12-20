@@ -1,7 +1,6 @@
 import json
 import os
 import time
-from typing import Optional
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
@@ -32,7 +31,7 @@ class EMQXManager:
                 print("Waiting for EMQX to start..")
                 time.sleep(5)
 
-    def get_api_token(self) -> Optional[str]:
+    def get_api_token(self) -> str | None:
         data = json.dumps(
             {"username": self.admin_username, "password": self.admin_password}
         ).encode("utf-8")

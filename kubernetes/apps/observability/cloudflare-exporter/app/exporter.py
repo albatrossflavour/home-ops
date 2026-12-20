@@ -22,7 +22,7 @@ import os
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 CF_API = "https://api.cloudflare.com/client/v4"
@@ -85,7 +85,7 @@ query($tags: [String!], $start: Time!, $end: Time!, $today: Date!) {
       }
     }
   }
-}""" % json.dumps(_CACHE_STATUSES)
+}""" % json.dumps(_CACHE_STATUSES)  # noqa: UP031 - the GraphQL braces would all need escaping in an f-string
 
 
 def _api_get(path):
@@ -131,7 +131,7 @@ def _query_chunk(tags, start, end, today):
 
 def query_analytics(tags):
     """Per-zone stats: rolling-24h requests/bytes/cached plus today's uniques."""
-    now = datetime.now(timezone.utc).replace(microsecond=0)
+    now = datetime.now(UTC).replace(microsecond=0)
     start = (now - timedelta(hours=WINDOW_HOURS)).isoformat()
     end = now.isoformat()
     today = now.date().isoformat()

@@ -28,8 +28,15 @@ class StateTest(unittest.TestCase):
         t.load()
         self.assertEqual(t.last_run, "2026-10-28T00:00:00Z")
         self.assertFalse(t.fresh)
-        self.assertEqual(t.doc(5), {"content_hash": "c", "fields_hash": "f",
-                                    "set_values": {"title": "T"}, "decisions": ["secret-in-ocr"]})
+        self.assertEqual(
+            t.doc(5),
+            {
+                "content_hash": "c",
+                "fields_hash": "f",
+                "set_values": {"title": "T"},
+                "decisions": ["secret-in-ocr"],
+            },
+        )
 
     def test_save_is_atomic(self):
         s = State(self.path)
@@ -37,9 +44,11 @@ class StateTest(unittest.TestCase):
         s.last_run = "first"
         s.save()
         s.last_run = "second"
-        with mock.patch("checker.state.json.dump", side_effect=RuntimeError("boom")):
-            with self.assertRaises(RuntimeError):
-                s.save()
+        with (
+            mock.patch("checker.state.json.dump", side_effect=RuntimeError("boom")),
+            self.assertRaises(RuntimeError),
+        ):
+            s.save()
         with open(self.path) as f:
             self.assertEqual(json.load(f)["last_run"], "first")
         self.assertEqual(os.listdir(self.dir.name), ["state.json"])

@@ -214,7 +214,11 @@ def prune_variables(board, drop):
     kept = [
         v
         for v in variables
-        if not (v.get("type") == "datasource" and v.get("name") in drop and v.get("name") not in still_used)
+        if not (
+            v.get("type") == "datasource"
+            and v.get("name") in drop
+            and v.get("name") not in still_used
+        )
     ]
     board.setdefault("templating", {})["list"] = kept
     return len(variables) - len(kept)
@@ -245,10 +249,10 @@ def resolve_datasource(board, variable, uid):
     configuration.
     """
     text = json.dumps(board)
-    before = text.count("${%s}" % variable)
+    before = text.count("${" + variable + "}")
     if before:
         board.clear()
-        board.update(json.loads(text.replace("${%s}" % variable, uid)))
+        board.update(json.loads(text.replace("${" + variable + "}", uid)))
     # The variable goes even when nothing referenced it. The index board is all
     # text and links, so it has the declaration and no queries, and leaving it
     # would put an orphan datasource picker on the one board that exists to be
@@ -266,7 +270,7 @@ def verify(board, drop, name):
     """Nothing we dropped may survive anywhere in the document."""
     text = json.dumps(board)
     for ds in drop:
-        if "${%s}" % ds in text:
+        if "${" + ds + "}" in text:
             raise BoardError(
                 f"{name}: {ds} still referenced after the drop pass. The board "
                 "uses it somewhere this script does not look (an annotation, a "
@@ -415,13 +419,17 @@ def main():
         if report.get("skipped"):
             bits.append("SKIPPED, too little left")
         if bits:
-            print(f"{report['name']}: {report['before']}->{report['after']} panels, "
-                  + ", ".join(bits))
+            print(
+                f"{report['name']}: {report['before']}->{report['after']} panels, "
+                + ", ".join(bits)
+            )
 
     total = sum(r["dropped"] for r in reports)
     skipped = sum(1 for r in reports if r.get("skipped"))
-    print(f"\n{len(boards)} boards written, {total} panels dropped, "
-          f"{skipped} boards skipped, {len(failures)} failed")
+    print(
+        f"\n{len(boards)} boards written, {total} panels dropped, "
+        f"{skipped} boards skipped, {len(failures)} failed"
+    )
 
     for failure in failures:
         print(f"FAIL {failure}", file=sys.stderr)

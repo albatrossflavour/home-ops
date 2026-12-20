@@ -16,7 +16,6 @@ import argparse
 import sys
 from dataclasses import dataclass
 from enum import Enum
-from typing import Dict, List, Optional
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -46,7 +45,7 @@ class OverseerrRequest:
     media_type: MediaType
     title: str
     tmdb_id: int
-    tvdb_id: Optional[int]
+    tvdb_id: int | None
     status: int
     requested_by: str
     created_at: str
@@ -85,7 +84,7 @@ class APIClient:
         session.mount("https://", adapter)
         return session
 
-    def get(self, endpoint: str, params: Optional[Dict] = None) -> Dict:
+    def get(self, endpoint: str, params: dict | None = None) -> dict:
         """GET request with error handling"""
         url = f"{self.base_url}{endpoint}"
         headers = self._get_headers()
@@ -98,7 +97,7 @@ class APIClient:
             print(f"Error calling {url}: {e}", file=sys.stderr)
             raise
 
-    def post(self, endpoint: str, data: Dict) -> Dict:
+    def post(self, endpoint: str, data: dict) -> dict:
         """POST request with error handling"""
         url = f"{self.base_url}{endpoint}"
         headers = self._get_headers()
@@ -111,7 +110,7 @@ class APIClient:
             print(f"Error calling {url}: {e}", file=sys.stderr)
             raise
 
-    def _get_headers(self) -> Dict[str, str]:
+    def _get_headers(self) -> dict[str, str]:
         """Override in subclasses"""
         raise NotImplementedError
 
@@ -119,18 +118,18 @@ class APIClient:
 class OverseerrClient(APIClient):
     """Overseerr API client"""
 
-    def _get_headers(self) -> Dict[str, str]:
+    def _get_headers(self) -> dict[str, str]:
         return {"X-Api-Key": self.api_key, "Content-Type": "application/json"}
 
     def get_requests(
-        self, status: Optional[RequestStatus] = None, debug: bool = False
-    ) -> List[OverseerrRequest]:
+        self, status: RequestStatus | None = None, debug: bool = False
+    ) -> list[OverseerrRequest]:
         """Get all requests, optionally filtered by status"""
         all_requests = []
         page = 1
 
         while True:
-            params: Dict[str, int] = {"take": 50, "skip": (page - 1) * 50}
+            params: dict[str, int] = {"take": 50, "skip": (page - 1) * 50}
             if status:
                 params["filter"] = "approved"  # type: ignore[assignment]
 
@@ -212,7 +211,7 @@ class OverseerrClient(APIClient):
         try:
             self.post(f"/api/v1/request/{request_id}/retry", {})
             return True
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             print(f"Failed to retry request {request_id}: {e}", file=sys.stderr)
             return False
 
@@ -220,10 +219,10 @@ class OverseerrClient(APIClient):
 class SonarrClient(APIClient):
     """Sonarr API client"""
 
-    def _get_headers(self) -> Dict[str, str]:
+    def _get_headers(self) -> dict[str, str]:
         return {"X-Api-Key": self.api_key, "Content-Type": "application/json"}
 
-    def get_series(self) -> List[Dict]:
+    def get_series(self) -> list[dict]:
         """Get all series in Sonarr"""
         return self.get("/api/v3/series")  # type: ignore[return-value]
 
@@ -232,24 +231,27 @@ class SonarrClient(APIClient):
         series_list = self.get_series()
         return any(s.get("tvdbId") == tvdb_id for s in series_list)
 
-    def lookup_series(self, tvdb_id: int) -> Optional[Dict]:
+    def lookup_series(self, tvdb_id: int) -> dict | None:
         """Lookup series by TVDB ID"""
         try:
             results = self.get(f"/api/v3/series/lookup?term=tvdb:{tvdb_id}")
             return results[0] if results else None  # type: ignore[return-value]
-        except Exception:
+        except Exception:  # noqa: BLE001
             return None
 
-    def get_quality_profiles(self) -> List[Dict]:
+    def get_quality_profiles(self) -> list[dict]:
         """Get quality profiles"""
         return self.get("/api/v3/qualityprofile")  # type: ignore[return-value]
 
-    def get_root_folders(self) -> List[Dict]:
+    def get_root_folders(self) -> list[dict]:
         """Get root folders"""
         return self.get("/api/v3/rootfolder")  # type: ignore[return-value]
 
     def add_series(
-        self, tvdb_id: int, quality_profile_id: int = None, root_folder: str = None
+        self,
+        tvdb_id: int,
+        quality_profile_id: int | None = None,
+        root_folder: str | None = None,
     ) -> bool:
         """Add series to Sonarr"""
         try:
@@ -292,7 +294,7 @@ class SonarrClient(APIClient):
             else:
                 print(f"    Error adding series: {e}", file=sys.stderr)
             return False
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             print(f"    Error adding series: {e}", file=sys.stderr)
             return False
 
@@ -300,10 +302,10 @@ class SonarrClient(APIClient):
 class RadarrClient(APIClient):
     """Radarr API client"""
 
-    def _get_headers(self) -> Dict[str, str]:
+    def _get_headers(self) -> dict[str, str]:
         return {"X-Api-Key": self.api_key, "Content-Type": "application/json"}
 
-    def get_movies(self) -> List[Dict]:
+    def get_movies(self) -> list[dict]:
         """Get all movies in Radarr"""
         return self.get("/api/v3/movie")  # type: ignore[return-value]
 
@@ -312,24 +314,27 @@ class RadarrClient(APIClient):
         movies = self.get_movies()
         return any(m.get("tmdbId") == tmdb_id for m in movies)
 
-    def lookup_movie(self, tmdb_id: int) -> Optional[Dict]:
+    def lookup_movie(self, tmdb_id: int) -> dict | None:
         """Lookup movie by TMDB ID"""
         try:
             results = self.get(f"/api/v3/movie/lookup/tmdb?tmdbId={tmdb_id}")
             return results if isinstance(results, dict) else None  # type: ignore[return-value]
-        except Exception:
+        except Exception:  # noqa: BLE001
             return None
 
-    def get_quality_profiles(self) -> List[Dict]:
+    def get_quality_profiles(self) -> list[dict]:
         """Get quality profiles"""
         return self.get("/api/v3/qualityprofile")  # type: ignore[return-value]
 
-    def get_root_folders(self) -> List[Dict]:
+    def get_root_folders(self) -> list[dict]:
         """Get root folders"""
         return self.get("/api/v3/rootfolder")  # type: ignore[return-value]
 
     def add_movie(
-        self, tmdb_id: int, quality_profile_id: int = None, root_folder: str = None
+        self,
+        tmdb_id: int,
+        quality_profile_id: int | None = None,
+        root_folder: str | None = None,
     ) -> bool:
         """Add movie to Radarr"""
         try:
@@ -379,7 +384,7 @@ class RadarrClient(APIClient):
             else:
                 print(f"    Error adding movie: {e}", file=sys.stderr)
             return False
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             print(f"    Error adding movie: {e}", file=sys.stderr)
             return False
 
@@ -394,10 +399,10 @@ class ReconciliationService:
 
     def find_missing_requests(
         self,
-        media_type: Optional[MediaType] = None,
+        media_type: MediaType | None = None,
         debug: bool = False,
         sync_mode: bool = False,
-    ) -> List[OverseerrRequest]:
+    ) -> list[OverseerrRequest]:
         """Find approved requests missing from Sonarr/Radarr"""
         print("🔍 Fetching approved requests from Overseerr...")
         requests = self.overseerr.get_requests(
@@ -494,16 +499,16 @@ class ReconciliationService:
             )
             data = self.overseerr.get(endpoint)
             return data.get("title") or data.get("name") or fallback
-        except Exception:
+        except Exception:  # noqa: BLE001
             return fallback
 
     def sync_missing_requests(
         self,
-        missing_requests: List[OverseerrRequest],
-        sonarr_quality_profile: int = None,
-        radarr_quality_profile: int = None,
-        sonarr_root: str = None,
-        radarr_root: str = None,
+        missing_requests: list[OverseerrRequest],
+        sonarr_quality_profile: int | None = None,
+        radarr_quality_profile: int | None = None,
+        sonarr_root: str | None = None,
+        radarr_root: str | None = None,
     ) -> int:
         """Add missing requests directly to Sonarr/Radarr"""
         if not missing_requests:
@@ -542,7 +547,7 @@ class ReconciliationService:
                         print("❌")
                 else:
                     print("⚠️  No TVDB ID")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 print(f"❌ ({e})")
 
         return success_count
@@ -658,7 +663,7 @@ def main():
             if missing:
                 print("\nRun with --sync to add these items to Sonarr/Radarr")
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         print(f"\n❌ Failed to process requests: {e}", file=sys.stderr)
         if args.debug:
             import traceback
