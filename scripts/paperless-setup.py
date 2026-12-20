@@ -16,7 +16,6 @@ Usage:
 
 import os
 import sys
-from typing import Dict
 
 import requests
 
@@ -54,7 +53,7 @@ COLORS = {
 }
 
 
-def api_get(endpoint: str) -> Dict:
+def api_get(endpoint: str) -> dict:
     """Make GET request to Paperless API"""
     url = f"{PAPERLESS_URL}/api/{endpoint}/"
     response = requests.get(url, headers=HEADERS)
@@ -62,7 +61,7 @@ def api_get(endpoint: str) -> Dict:
     return response.json()
 
 
-def api_post(endpoint: str, data: Dict) -> Dict:
+def api_post(endpoint: str, data: dict) -> dict:
     """Make POST request to Paperless API"""
     url = f"{PAPERLESS_URL}/api/{endpoint}/"
     response = requests.post(url, headers=HEADERS, json=data)
@@ -391,7 +390,7 @@ def main():
         if hasattr(e, "response"):
             print(f"Response: {e.response.text}")
         sys.exit(1)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         print(f"\n❌ Unexpected Error: {e}")
         sys.exit(1)
 

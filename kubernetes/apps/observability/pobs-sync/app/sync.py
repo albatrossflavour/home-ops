@@ -15,6 +15,7 @@ converted boards without a fetch error, so an outage never empties the folder.
 
 Any failure exits non-zero, which KubeJobFailed reports. Stdlib only.
 """
+
 import json
 import os
 import re
@@ -29,9 +30,12 @@ from pathlib import Path
 
 # -I keeps the script's own directory off sys.path; boards.py sits beside it.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import boards  # noqa: E402
+import boards
 
-ALERTS_URL = os.environ.get("POBS_ENDPOINT", "https://puppet.lab.albatrossflavour.com:10051/api/v1/alerts/prometheusrule")
+ALERTS_URL = os.environ.get(
+    "POBS_ENDPOINT",
+    "https://puppet.lab.albatrossflavour.com:10051/api/v1/alerts/prometheusrule",
+)
 LABELS = os.environ.get("POBS_LABELS", "prometheus=kube-prometheus,role=alert-rules")
 GRAFANA = os.environ.get("BOARDS_GRAFANA", "https://dashboard.lab.albatrossflavour.com")
 TLS_DIR = os.environ.get("TLS_DIR", "/tls")
@@ -86,7 +90,12 @@ def apply(path, body):
     if DRY_RUN:
         print(f"dry run: would apply {path}")
         return
-    kube("PATCH", f"{path}?fieldManager={MANAGER}&force=true", body, "application/apply-patch+yaml")
+    kube(
+        "PATCH",
+        f"{path}?fieldManager={MANAGER}&force=true",
+        body,
+        "application/apply-patch+yaml",
+    )
 
 
 # ----------------------------------------------------------------- alerts
@@ -101,8 +110,10 @@ def rules_document(prometheusrule):
     lines = prometheusrule.decode().splitlines()
     start = lines.index("spec:") + 1
     body = lines[start:]
-    assert all(not l or l.startswith("  ") for l in body), "unexpected layout under spec:"
-    return "\n".join(l[2:] for l in body) + "\n"
+    assert all(not ln or ln.startswith("  ") for ln in body), (
+        "unexpected layout under spec:"
+    )
+    return "\n".join(ln[2:] for ln in body) + "\n"
 
 
 def sync_alerts(ctx):
@@ -110,11 +121,16 @@ def sync_alerts(ctx):
         rule = Path(os.environ["RULES_FILE"]).read_bytes()
     else:
         rule = get(f"{ALERTS_URL}?{urllib.parse.urlencode({'labels': LABELS})}", ctx)
-    name = re.search(r"^  name: (\S+)$", rule.decode(), re.M).group(1)
-    with tempfile.NamedTemporaryFile("w", suffix=".yaml", dir="/tmp", delete=False) as f:
+    name = re.search(r"^  name: (\S+)$", rule.decode(), re.MULTILINE).group(1)
+    with tempfile.NamedTemporaryFile(
+        "w", suffix=".yaml", dir="/tmp", delete=False
+    ) as f:
         f.write(rules_document(rule))
     subprocess.run([PROMTOOL, "check", "rules", f.name], check=True)
-    apply(f"/apis/monitoring.coreos.com/v1/namespaces/{NAMESPACE}/prometheusrules/{name}", rule)
+    apply(
+        f"/apis/monitoring.coreos.com/v1/namespaces/{NAMESPACE}/prometheusrules/{name}",
+        rule,
+    )
     print(f"alerts: {name} applied")
 
 
@@ -124,15 +140,22 @@ def sync_alerts(ctx):
 def to_variables(board, name):
     """Point the board's real datasource UIDs back at boards.py's variables."""
     text = json.dumps(board)
-    for uid in set(re.findall(r'"uid": "([^"$]*)"', text)) | set(re.findall(r'"datasource": "([^"$]*)"', text)):
+    for uid in set(re.findall(r'"uid": "([^"$]*)"', text)) | set(
+        re.findall(r'"datasource": "([^"$]*)"', text)
+    ):
         if uid in DATASOURCES or uid in BUILTIN_DATASOURCES or not uid:
             continue
         # Panel and board UIDs live under "uid" too, so only refuse one that a
         # datasource reference actually uses.
-        if re.search(r'"datasource": \{[^{}]*"uid": "%s"' % re.escape(uid), text) or f'"datasource": "{uid}"' in text:
-            raise boards.BoardError(f"{name}: datasource {uid} has no policy here; add it to DATASOURCES")
+        if (
+            re.search(r'"datasource": \{[^{}]*"uid": "' + re.escape(uid) + '"', text)
+            or f'"datasource": "{uid}"' in text
+        ):
+            raise boards.BoardError(
+                f"{name}: datasource {uid} has no policy here; add it to DATASOURCES"
+            )
     for uid, var in DATASOURCES.items():
-        text = text.replace(f'"{uid}"', '"${%s}"' % var)
+        text = text.replace(f'"{uid}"', '"${' + var + '}"')
     return json.loads(text)
 
 
@@ -143,7 +166,12 @@ def configmap_name(uid):
 def fetch_boards(ctx):
     found = json.loads(get(f"{GRAFANA}/api/search?type=dash-db&limit=5000", ctx))
     for hit in found:
-        yield hit["uid"], json.loads(get(f"{GRAFANA}/api/dashboards/uid/{hit['uid']}", ctx))["dashboard"]
+        yield (
+            hit["uid"],
+            json.loads(get(f"{GRAFANA}/api/dashboards/uid/{hit['uid']}", ctx))[
+                "dashboard"
+            ],
+        )
 
 
 def sync_boards(ctx):
@@ -155,9 +183,13 @@ def sync_boards(ctx):
             board = to_variables(board, uid)
             path = Path(f"/tmp/{uid}.json")
             path.write_text(json.dumps(board))
-            board, stats = boards.process(path, boards.DEFAULT_DROP, boards.DEFAULT_VARS, boards.DEFAULT_UID)
+            board, stats = boards.process(
+                path, boards.DEFAULT_DROP, boards.DEFAULT_VARS, boards.DEFAULT_UID
+            )
             if stats["dropped"] and stats["after"] < boards.MIN_PANELS:
-                print(f"boards: {uid} skipped, {stats['after']} panels left after dropping Loki and Infinity")
+                print(
+                    f"boards: {uid} skipped, {stats['after']} panels left after dropping Loki and Infinity"
+                )
                 continue
         except boards.BoardError as e:
             failed.append(str(e))
@@ -169,7 +201,10 @@ def sync_boards(ctx):
             "metadata": {
                 "name": name,
                 "namespace": NAMESPACE,
-                "labels": {"grafana_dashboard": "1", "app.kubernetes.io/managed-by": MANAGER},
+                "labels": {
+                    "grafana_dashboard": "1",
+                    "app.kubernetes.io/managed-by": MANAGER,
+                },
                 "annotations": {"grafana_folder": FOLDER},
             },
             "data": {f"{name}.json": json.dumps(board, separators=(",", ":"))},
@@ -182,7 +217,10 @@ def sync_boards(ctx):
 
     if len(written) < MIN_BOARDS:
         raise SystemExit(f"boards: only {len(written)} converted, so nothing deleted")
-    existing = kube("GET", f"/api/v1/namespaces/{NAMESPACE}/configmaps?labelSelector=app.kubernetes.io/managed-by%3D{MANAGER}")
+    existing = kube(
+        "GET",
+        f"/api/v1/namespaces/{NAMESPACE}/configmaps?labelSelector=app.kubernetes.io/managed-by%3D{MANAGER}",
+    )
     for item in existing["items"]:
         stale = item["metadata"]["name"]
         if stale not in written:
@@ -197,12 +235,12 @@ def main():
     ok = True
     try:
         sync_alerts(ctx)
-    except Exception as e:  # report and carry on to the boards
+    except Exception as e:  # noqa: BLE001 - report and carry on to the boards
         print(f"alerts: FAILED {e}", file=sys.stderr)
         ok = False
     try:
         ok = sync_boards(ctx) and ok
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         print(f"boards: FAILED {e}", file=sys.stderr)
         ok = False
     sys.exit(0 if ok else 1)

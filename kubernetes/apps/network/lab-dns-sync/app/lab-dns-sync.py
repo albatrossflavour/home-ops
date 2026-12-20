@@ -344,7 +344,7 @@ def sync_pihole(base, want, managed, cur, lines):
     finally:
         try:
             http(f"{base}/api/auth", method="DELETE", headers=hdr)
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001, S110
             pass
 
 

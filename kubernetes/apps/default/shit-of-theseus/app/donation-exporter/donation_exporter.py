@@ -40,8 +40,8 @@ fetch_ok_g = Gauge(
     "shitbox_donation_fetch_ok", "1 if last fetch succeeded, 0 otherwise"
 )
 
-RAISED_RE = re.compile(r'team-header-raised">.*?\$([0-9,]+)</strong>', re.S)
-GOAL_RE = re.compile(r'team-header-goal">.*?\$([0-9,]+)</strong>', re.S)
+RAISED_RE = re.compile(r'team-header-raised">.*?\$([0-9,]+)</strong>', re.DOTALL)
+GOAL_RE = re.compile(r'team-header-goal">.*?\$([0-9,]+)</strong>', re.DOTALL)
 
 
 def fetch_once() -> None:
@@ -82,7 +82,7 @@ def fetch_once() -> None:
             )
         )
         print(f"raised=${raised:,} goal=${goal:,} ({round(raised * 100 / goal, 1)}%)")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         print(f"fetch failed: {e}", file=sys.stderr)
         fetch_ok_g.set(0)
 
