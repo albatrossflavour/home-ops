@@ -52,7 +52,7 @@ repos:
 
   # Python specific hooks
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.12.8
+    rev: v0.17.8
     hooks:
       - id: ruff
         args: [--fix]
@@ -61,7 +61,7 @@ repos:
         exclude: ^bootstrap/
 
   - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v1.17.1
+    rev: v1.20.2
     hooks:
       - id: mypy
         additional_dependencies: [types-requests]
@@ -78,7 +78,7 @@ repos:
 
   # YAML linting and auto-fixing
   - repo: https://github.com/adrienverge/yamllint
-    rev: v1.37.1
+    rev: v1.38.0
     hooks:
       - id: yamllint
         args:
@@ -122,7 +122,7 @@ repos:
 
   # Markdown linting
   - repo: https://github.com/igorshubovych/markdownlint-cli
-    rev: v0.45.0
+    rev: v0.50.1
     hooks:
       - id: markdownlint
         args: [--fix]
@@ -141,14 +141,14 @@ repos:
 
   # Git commit message linting
   - repo: https://github.com/commitizen-tools/commitizen
-    rev: v4.8.3
+    rev: v4.20.5
     hooks:
       - id: commitizen
         stages: [commit-msg]
 
   # Sort imports
   - repo: https://github.com/pycqa/isort
-    rev: 6.0.1
+    rev: 6.1.0
     hooks:
       - id: isort
         args: ["--profile", "black"]
@@ -156,7 +156,7 @@ repos:
 
   # Validate GitHub Actions
   - repo: https://github.com/python-jsonschema/check-jsonschema
-    rev: 0.33.2
+    rev: 0.40.0
     hooks:
       - id: check-github-actions
       - id: check-github-workflows
