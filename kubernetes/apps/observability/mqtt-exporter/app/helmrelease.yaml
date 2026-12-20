@@ -37,6 +37,8 @@ spec:
               MQTT_ADDRESS: emqx-listeners.database.svc.cluster.local
               MQTT_TOPIC: "zigbee2mqtt/#"
               MQTT_V5_PROTOCOL: "true"
+              # With the broker assigning the ID, every reconnect is refused as an invalid client identifier
+              MQTT_CLIENT_ID: mqtt-exporter
               PROMETHEUS_PORT: &port 3321
               # PROMETHEUS_PREFIX: "mqtt_"
               ZIGBEE2MQTT_AVAILABILITY: "True"
