@@ -25,9 +25,9 @@ spec:
     role: Agent
     image:
       # The chart copies the tag into a label, so the digest goes in sha. Renovate updates the next three lines together.
-      # renovate-image-sha: docker.io/timberio/vector@sha256:22100806cedabab3768edd6ac919be1a3a026b1020c5b280174a54573572db9d
-      tag: 0.62.0-distroless-libc
-      sha: 22100806cedabab3768edd6ac919be1a3a026b1020c5b280174a54573572db9d # pragma: allowlist secret
+      # renovate-image-sha: docker.io/timberio/vector@sha256:f75f686abdee401e65ea3c09f8d7cb404ee26b06716ff205b83c2835ceba1ad3
+      tag: 0.64.0-distroless-libc
+      sha: f75f686abdee401e65ea3c09f8d7cb404ee26b06716ff205b83c2835ceba1ad3 # pragma: allowlist secret
     service:
       enabled: false
     containerPorts:
