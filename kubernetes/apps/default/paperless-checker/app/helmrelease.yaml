@@ -38,7 +38,7 @@ spec:
           app:
             image:
               repository: nikolaik/python-nodejs
-              tag: "python3.13-nodejs22-slim@sha256:16adfd48198f3834ac1bc0b62293169dad2fdac9272b8409ba6efd541bc6cfa5"
+              tag: "python3.13-nodejs22-slim@sha256:583f47eda9a65d1c6db1f1c871edb42c741856f82b0ae8369b4591adab6d0fec"
             command: ["sh", "/opt/run/run.sh"]
             env:
               TZ: "Australia/Sydney"
