@@ -1,4 +1,5 @@
 """Paperless API client. Deliberately has no way to delete anything."""
+
 import json
 import re
 import urllib.error
@@ -11,7 +12,10 @@ TRAILING_DATE = re.compile(r"\s*\d{4}-\d{2}(-\d{2})?$")
 class PaperlessClient:
     def __init__(self, base_url, token, opener=urllib.request.urlopen):
         self.base = base_url.rstrip("/")
-        self.headers = {"Authorization": f"Token {token}", "Accept": "application/json; version=9"}
+        self.headers = {
+            "Authorization": f"Token {token}",
+            "Accept": "application/json; version=9",
+        }
         self.opener = opener
 
     def _call(self, method, path, params=None, body=None):
@@ -19,7 +23,9 @@ class PaperlessClient:
         if params:
             url += "?" + urllib.parse.urlencode(params)
         data = json.dumps(body).encode() if body is not None else None
-        headers = dict(self.headers, **({"Content-Type": "application/json"} if data else {}))
+        headers = dict(
+            self.headers, **({"Content-Type": "application/json"} if data else {})
+        )
         req = urllib.request.Request(url, data=data, method=method, headers=headers)
         with self.opener(req, timeout=60) as r:
             raw = r.read()
@@ -49,7 +55,9 @@ class PaperlessClient:
 
     def neighbours(self, doc, n=5):
         query = TRAILING_DATE.sub("", doc["title"])
-        found = self._call("GET", "documents/", {"query": query, "page_size": n + 1})["results"]
+        found = self._call("GET", "documents/", {"query": query, "page_size": n + 1})[
+            "results"
+        ]
         return [d for d in found if d["id"] != doc["id"]][:n]
 
     def history(self, doc_id):
@@ -59,7 +67,10 @@ class PaperlessClient:
         return self._call("GET", f"documents/{doc_id}/notes/")
 
     def tagged(self, tag_id):
-        return self._all("documents/", {"tags__id__all": tag_id, "ordering": "-modified", "page_size": 100})
+        return self._all(
+            "documents/",
+            {"tags__id__all": tag_id, "ordering": "-modified", "page_size": 100},
+        )
 
     def add_note(self, doc_id, text):
         self._call("POST", f"documents/{doc_id}/notes/", body={"note": text})
@@ -72,14 +83,31 @@ class PaperlessClient:
         return {o[key]: o["id"] for o in self._all(f"{kind}/", {"page_size": 500})}
 
     def create_correspondent(self, name):
-        return self._call("POST", "correspondents/", body={"name": name, "matching_algorithm": 0, "owner": None})["id"]
+        return self._call(
+            "POST",
+            "correspondents/",
+            body={"name": name, "matching_algorithm": 0, "owner": None},
+        )["id"]
 
     def unown(self, kind):
         """Clear the owner on any `kind` object that has one; an owned tag is hidden from every non-superuser."""
-        owned = [o["id"] for o in self._all(f"{kind}/", {"page_size": 500, "full_perms": "true"}) if o.get("owner") is not None]
+        owned = [
+            o["id"]
+            for o in self._all(f"{kind}/", {"page_size": 500, "full_perms": "true"})
+            if o.get("owner") is not None
+        ]
         none = {"users": [], "groups": []}
         for i in range(0, len(owned), 200):
-            self._call("POST", "bulk_edit_objects/", body={
-                "objects": owned[i:i + 200], "object_type": kind, "operation": "set_permissions",
-                "owner": None, "permissions": {"view": none, "change": none}, "merge": False})
+            self._call(
+                "POST",
+                "bulk_edit_objects/",
+                body={
+                    "objects": owned[i : i + 200],
+                    "object_type": kind,
+                    "operation": "set_permissions",
+                    "owner": None,
+                    "permissions": {"view": none, "change": none},
+                    "merge": False,
+                },
+            )
         return len(owned)

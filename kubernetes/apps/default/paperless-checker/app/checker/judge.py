@@ -1,30 +1,54 @@
 """Ask Claude for a proposal. Claude has no tools; the script does all the acting."""
+
 import json
 import subprocess
 
-FIELDS = ["title", "tags_add", "tags_remove", "document_type", "correspondent", "created", "amount"]
+FIELDS = [
+    "title",
+    "tags_add",
+    "tags_remove",
+    "document_type",
+    "correspondent",
+    "created",
+    "amount",
+]
 
 SCHEMA = {
     "type": "object",
     "additionalProperties": False,
     "required": ["changes", "decisions"],
     "properties": {
-        "changes": {"type": "array", "items": {
-            "type": "object", "additionalProperties": False,
-            "required": ["field", "value", "reason", "evidence"],
-            "properties": {
-                "field": {"type": "string", "enum": FIELDS},
-                "value": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
-                "reason": {"type": "string"},
-                "evidence": {"type": "string"},
-            }}},
-        "decisions": {"type": "array", "items": {
-            "type": "object", "additionalProperties": False,
-            "required": ["key", "text"],
-            "properties": {
-                "key": {"type": "string", "pattern": "^[a-z0-9-]{3,40}$"},
-                "text": {"type": "string"},
-            }}},
+        "changes": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["field", "value", "reason", "evidence"],
+                "properties": {
+                    "field": {"type": "string", "enum": FIELDS},
+                    "value": {
+                        "anyOf": [
+                            {"type": "string"},
+                            {"type": "array", "items": {"type": "string"}},
+                        ]
+                    },
+                    "reason": {"type": "string"},
+                    "evidence": {"type": "string"},
+                },
+            },
+        },
+        "decisions": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["key", "text"],
+                "properties": {
+                    "key": {"type": "string", "pattern": "^[a-z0-9-]{3,40}$"},
+                    "text": {"type": "string"},
+                },
+            },
+        },
     },
 }
 
@@ -67,12 +91,24 @@ class JudgeError(Exception):
 def _summary(d, names, amount_field_id):
     """The document as names, so Claude can compare it with its neighbours and the rules."""
     rev = {k: {v: n for n, v in m.items()} for k, m in names.items()}
-    amount = next((f.get("value") for f in d.get("custom_fields") or [] if f.get("field") == amount_field_id), None)
-    return {"id": d.get("id"), "title": d.get("title"), "created": d.get("created"),
-            "tags": sorted(rev["tags"].get(t, str(t)) for t in d.get("tags") or []),
-            "document_type": rev["document_types"].get(d.get("document_type")),
-            "correspondent": rev["correspondents"].get(d.get("correspondent")),
-            "owner": rev.get("users", {}).get(d.get("owner")), "amount": amount}
+    amount = next(
+        (
+            f.get("value")
+            for f in d.get("custom_fields") or []
+            if f.get("field") == amount_field_id
+        ),
+        None,
+    )
+    return {
+        "id": d.get("id"),
+        "title": d.get("title"),
+        "created": d.get("created"),
+        "tags": sorted(rev["tags"].get(t, str(t)) for t in d.get("tags") or []),
+        "document_type": rev["document_types"].get(d.get("document_type")),
+        "correspondent": rev["correspondents"].get(d.get("correspondent")),
+        "owner": rev.get("users", {}).get(d.get("owner")),
+        "amount": amount,
+    }
 
 
 OLD = """This document is more than a month old, so anything it asked for has been dealt with.
@@ -81,13 +117,17 @@ rules are silent make the best call from the neighbours instead of asking. The o
 allowed are secrets in the text."""
 
 
-def build_prompt(doc, neighbours, rules, names, locked=(), raised=(), amount_field_id=None, old=False):
+def build_prompt(
+    doc, neighbours, rules, names, locked=(), raised=(), amount_field_id=None, old=False
+):
     lists = {k: sorted(v) for k, v in names.items() if k != "users"}
     parts = [
         INSTRUCTIONS,
         *([OLD] if old else []),
-        "Do not propose changes to: " + (", ".join(sorted(locked)) or "(nothing locked)"),
-        "Decisions already raised on this document, do not raise again: " + (", ".join(sorted(raised)) or "(none)"),
+        "Do not propose changes to: "
+        + (", ".join(sorted(locked)) or "(nothing locked)"),
+        "Decisions already raised on this document, do not raise again: "
+        + (", ".join(sorted(raised)) or "(none)"),
         f"<house_rules>\n{rules}\n</house_rules>",
         f"<names>\n{json.dumps(lists)}\n</names>",
         f"<neighbours>\n{json.dumps([_summary(n, names, amount_field_id) for n in neighbours])}\n</neighbours>",
@@ -98,9 +138,22 @@ def build_prompt(doc, neighbours, rules, names, locked=(), raised=(), amount_fie
 
 
 def judge(prompt, run=subprocess.run, claude_bin="claude"):
-    cmd = [claude_bin, "-p", "--tools", "", "--strict-mcp-config", "--setting-sources", "",
-           "--no-session-persistence", "--output-format", "json", "--model", "sonnet",
-           "--json-schema", json.dumps(SCHEMA)]
+    cmd = [
+        claude_bin,
+        "-p",
+        "--tools",
+        "",
+        "--strict-mcp-config",
+        "--setting-sources",
+        "",
+        "--no-session-persistence",
+        "--output-format",
+        "json",
+        "--model",
+        "sonnet",
+        "--json-schema",
+        json.dumps(SCHEMA),
+    ]
     try:
         proc = run(cmd, input=prompt, capture_output=True, text=True, timeout=300)
     except subprocess.TimeoutExpired as e:
@@ -108,14 +161,24 @@ def judge(prompt, run=subprocess.run, claude_bin="claude"):
     try:
         out = json.loads(proc.stdout)
     except json.JSONDecodeError as e:
-        raise JudgeError(f"unreadable output (exit {proc.returncode}): {proc.stderr[-300:]}") from e
+        raise JudgeError(
+            f"unreadable output (exit {proc.returncode}): {proc.stderr[-300:]}"
+        ) from e
     if out.get("is_error"):
         text = json.dumps(out).lower()
         if out.get("api_error_status") in (401, 403) or "authenticate" in text:
-            raise StopRun("Claude login failed; the CLAUDE_CODE_OAUTH_TOKEN needs renewing with `claude setup-token`")
+            raise StopRun(
+                "Claude login failed; the CLAUDE_CODE_OAUTH_TOKEN needs renewing with `claude setup-token`"
+            )
         if (out.get("api_error_status") or 0) >= 500:
-            raise StopRun(f"Claude unavailable ({out.get('api_error_status')}); trying again next run")
-        if out.get("api_error_status") == 429 or "limit" in str(out.get("subtype", "")).lower() or "usage limit" in text:
+            raise StopRun(
+                f"Claude unavailable ({out.get('api_error_status')}); trying again next run"
+            )
+        if (
+            out.get("api_error_status") == 429
+            or "limit" in str(out.get("subtype", "")).lower()
+            or "usage limit" in text
+        ):
             raise UsageLimit(out.get("result") or "usage limit")
         raise JudgeError(out.get("result") or f"error {out.get('api_error_status')}")
     if not isinstance(out.get("structured_output"), dict):
