@@ -38,39 +38,12 @@ spec:
                 memory: 32Mi
               limits:
                 memory: 256Mi
-          donation-exporter:
-            image:
-              repository: python
-              tag: "3.15-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b"
-            command:
-              - sh
-              - -c
-              - |
-                pip install --no-cache-dir requests prometheus-client && \
-                python /scripts/donation_exporter.py
-            env:
-              DONATION_URL: "https://autumn2026.shitboxrally.com.au/a-team-has-no-name"
-              OUTPUT_PATH: "/shared/donation.json"
-              POLL_INTERVAL: "300"
-              METRICS_PORT: "8000"
-            ports:
-              - name: metrics
-                containerPort: 8000
-            resources:
-              requests:
-                cpu: 5m
-                memory: 48Mi
-              limits:
-                memory: 96Mi
     service:
       app:
         controller: *app
         ports:
           http:
             port: 80
-          metrics:
-            port: 8000
-            targetPort: 8000
     ingress:
       app:
         className: external
@@ -118,20 +91,3 @@ spec:
             app:
               - path: /usr/share/nginx/html/build
                 readOnly: true
-      donation-data:
-        type: emptyDir
-        advancedMounts:
-          shit-of-theseus:
-            app:
-              - path: /shared
-                readOnly: true
-            donation-exporter:
-              - path: /shared
-      donation-script:
-        type: configMap
-        name: shit-of-theseus-donation-exporter
-        advancedMounts:
-          shit-of-theseus:
-            donation-exporter:
-              - path: /scripts/donation_exporter.py
-                subPath: donation_exporter.py
