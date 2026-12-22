@@ -19,6 +19,7 @@ configMapGenerator:
       - blueprints/family.yaml
       - blueprints/passkeys.yaml
       - blueprints/signup-approval.yaml
+      - blueprints/session.yaml
   - name: authentik-email-templates
     files:
       - email-templates/new-signup.html
