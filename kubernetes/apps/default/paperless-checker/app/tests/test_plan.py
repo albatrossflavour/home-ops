@@ -125,7 +125,7 @@ def h(ts, actor, changes, action="update"):
 
 
 SYSTEM = {"needs-decision", "paperless-gpt-auto", "paperless-gpt-failed", "todo"}
-NO_STATE = {"set_values": {}}
+NO_STATE: dict[str, dict] = {"set_values": {}}
 
 
 class LockedFieldsTest(unittest.TestCase):
