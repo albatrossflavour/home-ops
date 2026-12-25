@@ -73,7 +73,7 @@ spec:
           scanner:
             image:
               repository: ghcr.io/albatrossflavour/toodlepip-scanner
-              tag: "latest@sha256:b6a8cb34d7896604d4324a3d6c9ace000a72acd33e10525b20c903ec0a7a3734"
+              tag: "latest@sha256:441df54e1299475fe933476046c603716cef1ad597a4f2aaa7ea6d8dd8c0ce12"
               pullPolicy: Always
             env:
               GALLERY_SOURCE: /gallery-source
