@@ -102,7 +102,7 @@ spec:
           app:
             image:
               repository: ghcr.io/pouzor/homelable-frontend
-              tag: "3.8.0@sha256:629a18054f13b54e9c6dfbab059aca27bbf4bcc083a8366d43706d59aa5c6520"
+              tag: "4.0.0@sha256:8151089d15962d006c25502b88c0aafeca0fa78852d18797bb3e37211fb47b12"
             env:
               TZ: Australia/Sydney
               BACKEND_UPSTREAM: homelable-backend.default.svc.cluster.local:8000
