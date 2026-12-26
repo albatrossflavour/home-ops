@@ -1,11 +1,9 @@
-# Workloads run on the control-plane nodes, so the NoSchedule taint that
-# Talos 1.14 lists explicitly is removed. Was
-# cluster.allowSchedulingOnControlPlanes: true.
+# Workloads may run here, but the scheduler tries the workers first because
+# images fill these 54GB boot disks. Talos defaults this taint to NoSchedule.
 apiVersion: v1alpha1
 kind: KubeNodeConfig
 taints:
-  node-role.kubernetes.io/control-plane:
-    $patch: delete
+  node-role.kubernetes.io/control-plane: ":PreferNoSchedule"
 ---
 apiVersion: v1alpha1
 kind: KubeControllerManagerConfig
