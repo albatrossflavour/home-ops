@@ -20,8 +20,9 @@ spec:
   upgrade:
     cleanupOnFail: true
     remediation:
-      strategy: rollback
-      retries: 3
+      # Migrations don't unwind, so a rollback would run old n8n on a new schema.
+      retries: 0
+      remediateLastFailure: false
   dependsOn:
     - name: rook-ceph-cluster
       namespace: rook-ceph
@@ -50,7 +51,7 @@ spec:
           app:
             image:
               repository: docker.io/n8nio/n8n
-              tag: 2.45.7@sha256:9a8d8dcea75667496695d7810d7e1fe018a65efb36cc499d347f3931b3957b5d
+              tag: 2.50.20@sha256:3c9a1d50887db9e6b4ba90cc68528c92ec0bf13527be0ad9ef3220434e456899
             env:
               TZ: Australia/Sydney
               N8N_HOST: 0.0.0.0
