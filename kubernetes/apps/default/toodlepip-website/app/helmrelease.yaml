@@ -33,7 +33,7 @@ spec:
               repository: ghcr.io/albatrossflavour/toodlepip-site
               # 2026-08-31: digest pinned so Renovate can track it - "latest"
               # alone gives it nothing to diff against.
-              tag: "latest@sha256:bde8b91155c4b8d27e359da6502a8aee84ea18d4cbdf5d5998a21269eafb0b11"
+              tag: "latest@sha256:cba07adf29ed7a94fcc00ec1732378268e983b3877596ff9abd575c245817d16"
               pullPolicy: Always
             resources:
               requests:
