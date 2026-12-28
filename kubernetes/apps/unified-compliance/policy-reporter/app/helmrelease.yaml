@@ -34,6 +34,12 @@ spec:
       limits:
         memory: 256Mi
 
+    # Rebuilt on every start, so it needn't wear out the node's SSD.
+    sqliteVolume:
+      emptyDir:
+        medium: Memory
+        sizeLimit: 64Mi
+
     ui:
       enabled: true
 
