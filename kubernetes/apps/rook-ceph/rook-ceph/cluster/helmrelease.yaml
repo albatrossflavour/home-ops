@@ -75,6 +75,9 @@ spec:
       osd_recovery_max_active = 3
       osd_recovery_max_single_start = 1
       osd_max_backfills = 1
+      [mon]
+      # Only read from here, at start: a mon opens its store before it can fetch cephConfig
+      mon_rocksdb_options = write_buffer_size=33554432,compression=kLZ4Compression,level_compaction_dynamic_level_bytes=true
       # https://github.com/rook/rook/issues/17245 - workaround for helm trailing newline regression
 
     cephClusterSpec:
