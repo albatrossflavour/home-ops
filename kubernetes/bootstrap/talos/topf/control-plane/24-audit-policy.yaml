@@ -1,0 +1,33 @@
+apiVersion: v1alpha1
+kind: KubeAuditPolicyConfig
+configuration:
+  apiVersion: audit.k8s.io/v1
+  kind: Policy
+  omitStages:
+    - RequestReceived
+  # The first matching rule wins
+  rules:
+    # exec, port-forward, and proxy sessions can arrive as a get, so this has to come before the reads
+    - level: Metadata
+      resources:
+        - group: ""
+          resources:
+            - secrets
+            - serviceaccounts/token
+            - pods/attach
+            - pods/exec
+            - pods/portforward
+            - pods/proxy
+            - services/proxy
+            - nodes/proxy
+    - level: None
+      resources:
+        - group: coordination.k8s.io
+          resources:
+            - leases
+    - level: None
+      verbs:
+        - get
+        - list
+        - watch
+    - level: Metadata
