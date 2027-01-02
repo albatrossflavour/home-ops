@@ -13,6 +13,7 @@ Grafana API, put through boards.py's guarded conversion, and written as one
 ConfigMap each for Grafana's sidecar, in the "Puppet" folder. Boards that have
 gone from the dashboard node are deleted, but only after a run that read and
 converted boards without a fetch error, so an outage never empties the folder.
+A board boards.py refuses keeps the copy it already has.
 
 Any failure exits non-zero, which KubeJobFailed reports. Stdlib only.
 """
@@ -200,7 +201,7 @@ def fetch_boards(ctx):
 
 
 def sync_boards(ctx):
-    written, failed = set(), []
+    written, refused, failed = set(), set(), []
     for uid, board in fetch_boards(ctx):
         board.pop("id", None)
         board.pop("version", None)
@@ -217,6 +218,7 @@ def sync_boards(ctx):
                 )
                 continue
         except boards.BoardError as e:
+            refused.add(configmap_name(uid))
             failed.append(str(e))
             continue
         name = configmap_name(uid)
@@ -248,7 +250,9 @@ def sync_boards(ctx):
     )
     for item in existing["items"]:
         stale = item["metadata"]["name"]
-        if stale not in written:
+        if stale in refused:
+            print(f"boards: {stale} kept at its last good copy")
+        elif stale not in written:
             print(f"boards: {stale} gone from the dashboard node, deleting")
             if not DRY_RUN:
                 kube("DELETE", f"/api/v1/namespaces/{NAMESPACE}/configmaps/{stale}")
