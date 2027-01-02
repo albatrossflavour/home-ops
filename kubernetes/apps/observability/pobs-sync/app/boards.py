@@ -52,9 +52,11 @@ KNOWN_DATASOURCES = {
     "DS_PROMETHEUS",
     "DS_LOKI",
     "DS_YESOREYERAM_INFINITY_DATASOURCE",
+    # POBS's picker for its Infinity datasource, one per Puppet Enterprise.
+    "changes",
 }
 
-DEFAULT_DROP = ["DS_LOKI", "DS_YESOREYERAM_INFINITY_DATASOURCE"]
+DEFAULT_DROP = ["DS_LOKI", "DS_YESOREYERAM_INFINITY_DATASOURCE", "changes"]
 
 # The datasource variable to resolve to a real UID, and what to resolve it to.
 # `prometheus` is the Thanos-backed default; `prometheus-local` and `shitbox`
