@@ -5,7 +5,8 @@ Nightly, straight into the cluster with no pull request (Tony's call,
 copy that goes stale, as the boards did from September to December 2026.
 
 Alerts: the PrometheusRule the POBS daemon composes for this estate (R1168),
-checked with promtool, then server-side applied as `pobs-alerts`.
+checked with promtool, then server-side applied as one object per rule group.
+Objects for groups POBS no longer sends are deleted once the rest are applied.
 
 Boards: every board on the lab's dashboard node, read through its anonymous
 Grafana API, put through boards.py's guarded conversion, and written as one
@@ -116,6 +117,23 @@ def rules_document(prometheusrule):
     return "\n".join(ln[2:] for ln in body) + "\n"
 
 
+def split_groups(prometheusrule, name):
+    """One PrometheusRule per rule group, as {object name: YAML}."""
+    head, body = prometheusrule.decode().split("\nspec:\n  groups:\n")
+    groups = re.split(r"^(?=  - name: )", body, flags=re.MULTILINE)
+    assert groups.pop(0) == "", "unexpected layout under groups:"
+    objects = {}
+    for group in groups:
+        group_name = re.match(r"  - name: (\S+)\n", group).group(1)
+        suffix = re.sub(r"[^a-z0-9-]+", "-", group_name.removeprefix("pobs-").lower())
+        obj = f"{name}-{suffix.strip('-')}"
+        assert obj not in objects, f"two rule groups map to {obj}"
+        meta = head.replace(f"\n  name: {name}\n", f"\n  name: {obj}\n")
+        objects[obj] = f"{meta}\nspec:\n  groups:\n{group}"
+    assert objects, "no rule groups"
+    return objects
+
+
 def sync_alerts(ctx):
     if os.environ.get("RULES_FILE"):
         rule = Path(os.environ["RULES_FILE"]).read_bytes()
@@ -127,11 +145,18 @@ def sync_alerts(ctx):
     ) as f:
         f.write(rules_document(rule))
     subprocess.run([PROMTOOL, "check", "rules", f.name], check=True)
-    apply(
-        f"/apis/monitoring.coreos.com/v1/namespaces/{NAMESPACE}/prometheusrules/{name}",
-        rule,
-    )
-    print(f"alerts: {name} applied")
+    # The operator refuses a PrometheusRule over 512 KiB, which the whole set is.
+    path = f"/apis/monitoring.coreos.com/v1/namespaces/{NAMESPACE}/prometheusrules"
+    objects = split_groups(rule, name)
+    for obj, body in objects.items():
+        apply(f"{path}/{obj}", body)
+    print(f"alerts: {len(objects)} rule groups applied")
+    for item in kube("GET", path)["items"]:
+        stale = item["metadata"]["name"]
+        if stale not in objects and (stale == name or stale.startswith(f"{name}-")):
+            print(f"alerts: {stale} not in the current rules, deleting")
+            if not DRY_RUN:
+                kube("DELETE", f"{path}/{stale}")
 
 
 # ----------------------------------------------------------------- boards
